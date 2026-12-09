@@ -27,7 +27,7 @@ export function stageAtlasFiles(){
   const index='stages/'+stage+'/index.ft5';
   const structure=i>=4?'stages/'+stage+'/structures.ft5':'src/s0-s3-library.mjs';
   tools.push(...supplemental.tools.filter(x=>x.stage===stage));
-  const training=i===2?['stages/S2/training/training.ft5']:[];
+  const training=i===2?['stages/S2/training/training.ft5']:i===5?['stages/S5/training/address-view.request.ft5','stages/S5/training/address-view.input.ft5','stages/S5/training/peer-handoff.request.ft5']:[];
   const programs=i===15?['stages/S15/source-review.program.ft5','stages/S15/source-review.example.ft5']:[];
   for(const p of [structure,...training,...programs,...tools.map(t=>t.entry)])if(!existsSync(root(p)))throw Error('Missing stage artifact: '+p);
   const map={schema:'cgx.stage.atlas.index/1',stage,label,structure,training,programs,items,skills,tools,requirements:required.requires,pending:required.pending,
