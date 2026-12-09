@@ -1,5 +1,7 @@
 # Intake: from a drop or source list to Git review
 
+For consolidated Drive, local and Git review, see the [private source queue](SOURCE-QUEUE.md).
+
 Open [Intake workspace](../browser/maintainer-intake.html) from a full local checkout. Drop files at the top level or choose an inbox folder. Use [file routing](../browser/file-routes.html) if unsure, and [Frontier](../browser/front-door.html) when you need to preserve original bytes. Keep the originals and private sessions outside Git.
 
 | Information phase | What it means | Where it belongs |
