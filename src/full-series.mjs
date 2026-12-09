@@ -16,7 +16,7 @@ const asset=path=>F.decode(readFileSync(new URL('../definitions/'+path,import.me
 function stage(s){
  if(!Number.isInteger(s)||s<4||s>15)throw Error('Invalid stage');
  if(cache.has(s))return cache.get(s);
- const data=asset('S'+s+'.ft5');
+ const data=F.decode(readFileSync(new URL('../stages/S'+s+'/structures.ft5',import.meta.url),'utf8'));
  if(data.schema!=='cgx.structure.stage/2'||data.stage!=='S'+s||data.entries.length!==starts[s+1]-starts[s])throw Error('Stage asset mismatch');
  data.entries.forEach((r,i)=>{
   if(r.id!=='S'+String(starts[s]+i).padStart(3,'0')||r.fields.length!==3||new Set(r.fields.map(f=>f[0])).size!==3||r.fields.some(f=>!Object.hasOwn(defs,f[1])))throw Error('Component asset mismatch');
