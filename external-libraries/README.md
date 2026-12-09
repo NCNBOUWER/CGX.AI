@@ -1,6 +1,6 @@
 # External libraries
 
-Open the [offline shelf](index.html). Each reviewed source gets a welcome page, analysis, bibliography, a Five-Trit report, and an unsigned DBR readback receipt. The receipt binds the reviewed source and licence to the proposal digest. It is not a signature, release approval, or claim that upstream code ran.
+Open the [offline shelf](index.html), [source map](SEEDS.md), or [AI intake contract](SEEDS-AI.md). Each reviewed source gets a welcome page, analysis, bibliography, a Five-Trit report, and an unsigned DBR readback receipt. The receipt binds the reviewed source and licence to the proposal digest. It is not a signature, release approval, or claim that upstream code ran.
 
 - **CGX.AI external shelf:** retains candidate keys and findings even when nothing is integrated. The keys support future cross-source comparison, not automatic equivalence or promotion.
 - **CGX.AI built-in library:** only explicitly accepted, independently qualified generic contracts and tools. An external key is never a runnable alias.
