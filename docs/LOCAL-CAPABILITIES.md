@@ -9,6 +9,8 @@ Check the local worktree and authorised Drive evidence before taking an external
 | OS portability | Existing browser and host adapters | Compare [POSIX](https://pubs.opengroup.org/onlinepubs/9799919799/) and [WASI](https://wasi.dev/) capability contracts. A packaged request does not confer host access |
 | Civilian mission tools | Keep project-specific MPL integration with the owner | [NASA GMAT](https://github.com/nasa/GMAT) is a candidate for civilian result-file metadata, units and frames only, not a scenario runner or guidance implementation |
 
+See the [S7 directory receipt backend](S7-RECEIPTS.md) for a Five-Trit alternative to SQLite in the verified fixture workflows. Existing SQLite consumers have not moved.
+
 ## Inventory a selected local Python source
 
 ```sh

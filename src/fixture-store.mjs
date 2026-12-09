@@ -1,10 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { sha256 } from './reference.mjs';
-import { replayRaphael } from './raphael-adapter.mjs';
-import { verifySlice } from './capacity-slice.mjs';
+import {receiptVerifier} from './receipt-profile.mjs';
 export function openFixtureStore(path,profile='raphael'){
- const verify=profile==='raphael'?replayRaphael:profile==='stage-slice'?verifySlice:null;
- if(!verify)throw Error('Unknown fixture profile');
+ const verify=receiptVerifier(profile);
  const db=new DatabaseSync(path);
  try {
  db.exec('CREATE TABLE IF NOT EXISTS fixture_receipts (digest TEXT PRIMARY KEY NOT NULL, body TEXT NOT NULL) STRICT');
