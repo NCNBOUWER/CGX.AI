@@ -59,3 +59,13 @@ export function searchLibrary(query,category=null){
  return buildLibrary().index.entries.filter(x=>(!category||x.category===category)&&[x.key,x.label,x.stage??''].some(v=>v.toLowerCase().includes(q)));
 }
 export const verifyLibrary=body=>typeof body==='string'&&encodeLibrary()===body;
+
+export function auditLibrary(){
+ const lib=buildLibrary(),groups=Object.create(null);
+ for(const item of lib.index.entries){
+  const r=lib.open(item.key,item.category==='structure'?4:undefined);
+  if(r.item.key!==item.key||r.authority!=='none'||r.executed!==false||!r.definition)throw Error('Unusable lookup '+item.key);
+  groups[item.category]=(groups[item.category]??0)+1;
+ }
+ return {schema:'cgx.baseline.lookup-audit/1',total:lib.index.entries.length,retrievable:lib.index.entries.length,groups,authority:'none',executed:false};
+}

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {FiveTritObject as F} from '../src/reference.mjs';
-import {buildLibrary,encodeLibrary,searchLibrary,verifyLibrary} from '../src/baseline-library.mjs';
+import {buildLibrary,encodeLibrary,searchLibrary,verifyLibrary,auditLibrary} from '../src/baseline-library.mjs';
 test('one baseline resolves all existing structural and tool categories without applied work',()=>{
  const L=buildLibrary(),map=new Map(L.index.entries.map(x=>[x.key,x]));
- assert.equal(L.index.entries.length,401);assert.equal(map.size,401);
+ assert.equal(L.index.entries.length,403);assert.equal(map.size,403);assert.equal(auditLibrary().retrievable,403);
  assert.equal(L.index.entries.filter(x=>x.category==='structure').length,300);
  assert.equal(L.index.entries.filter(x=>x.category==='capacity').length,48);
  for(const link of L.index.links)assert.ok(map.has(link.from)&&map.has(link.to));

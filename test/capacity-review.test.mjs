@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {FiveTritObject as F,sha256} from '../src/reference.mjs';
+import {makeCapacityIntake} from '../src/capacity-intake-core.mjs';
+import {addBatch,openQueue,decideQueue,reviewReceipt,intakePolicy} from '../src/capacity-review.mjs';
+const api=makeCapacityIntake(F);
+const decl=api.fromDeclaration(JSON.stringify({schema:'cgx.capacity-declaration/1',kind:'skill',functions:['validate-structure'],inputs:['text']}));
+const hint=api.fromHint('private-model.gguf'),id=raw=>sha256(Buffer.from(raw));
+test('typed batches deduplicate across snapshots and preserve reviewed state',()=>{
+ const q=addBatch(api.batch([decl,hint,decl]));
+ assert.equal(openQueue(q).entries.length,2);
+ assert.equal(addBatch(api.batch([decl]),q),q);
+ const dec={disposition:'duplicate',target:'tool:translate',evidence:null};
+ const next=decideQueue(q,id(decl),dec);
+ assert.equal(openQueue(next).parent,id(q));
+ assert.equal(addBatch(api.batch([decl]),next),next);
+ const repeated=decideQueue(next,id(decl),dec);assert.equal(repeated,next);
+ assert.equal(F.decode(reviewReceipt(q,id(decl),dec,next)).admitted,false);
+ assert.throws(()=>decideQueue(next,id(decl),{disposition:'hold',target:null,evidence:null}),/cannot be overwritten/);
+});
+test('qualification needs a declaration, explicit evidence reference, and exact replay',()=>{
+ const q=addBatch(api.batch([decl,hint]));
+ const dec={disposition:'ready-for-qualification',target:null,evidence:'a'.repeat(64)};
+ assert.throws(()=>decideQueue(q,id(hint),dec),/file hint/);
+ assert.throws(()=>decideQueue(q,id(decl),{...dec,evidence:null}),/evidence digest/);
+ const next=decideQueue(q,id(decl),dec);
+ assert.throws(()=>reviewReceipt(q,id(decl),dec,q),/replayable/);
+ assert.equal(F.decode(reviewReceipt(q,id(decl),dec,next)).execution,false);
+ assert.throws(()=>openQueue(F.encode({...openQueue(next),promotion:true})),/Invalid queue/);
+ assert.equal(intakePolicy().automaticApply,false);
+});
