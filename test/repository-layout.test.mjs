@@ -12,7 +12,7 @@ test('one root shell and a Five-Trit entrypoint map agree with the checkout',()=
  const raw=read('definitions/repository-map.ft5'), map=F.decode(raw);
  assert.equal(F.encode(map),raw);
  assert.equal(map.authority,'none');
- assert.deepEqual(readdirSync(root,{withFileTypes:true}).filter(x=>x.isFile()).map(x=>x.name),[map.landing]);
+ assert.deepEqual(readdirSync(root,{withFileTypes:true}).filter(x=>x.isFile()&&x.name!=='.git').map(x=>x.name),[map.landing]);
  for(const {path} of map.directories) assert.ok(statSync(join(root,path)).isDirectory(),path);
  for(const path of [...map.entrypoints,map.guide,map.catalogue]) assert.ok(statSync(join(root,path)).isFile(),path);
  const lib=buildLibrary();
