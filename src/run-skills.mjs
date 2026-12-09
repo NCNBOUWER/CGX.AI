@@ -1,5 +1,5 @@
 import {FiveTritObject as F, convert,sha256} from './reference.mjs';
-import {facetAddress} from './toolkit.mjs';
+import {facetAddress,projectAddress} from './portable-primitives.mjs';
 import {evaluateIdentity} from './hydration-s0.mjs';
 import {hydrateSeries,validateSeries,convertMeasure} from './full-series.mjs';
 import {makeCapacityIntake} from './capacity-intake-core.mjs';
@@ -23,7 +23,7 @@ const ops={
  'surface':x=>{fields(x,['id','mode']);return F.decode(inspectSurface(x.id,x.mode));},
  'surface-replay':x=>{if(F.encode(x)!==inspectSurface(x.id,x.mode))throw Error('Surface receipt differs from current contract');return verifyResult('surface-projection',x);},
  'measure':x=>{fields(x,['value','from','to']);return {schema:'cgx.skill.measure-result/1',value:convertMeasure(x.value,x.from,x.to),unit:x.to};},
- 'address-view':x=>{fields(x,['path','words']);if(F.encode(facetAddress(x.path))!==F.encode(x.words))throw Error('Address words do not match slots');return {schema:'cgx.skill.address-view/1',label:x.path.join(' → '),words:[...x.words]};},
+ 'address-view':x=>{fields(x,['path','words']);return projectAddress(x.path,x.words,F);},
  'compose':x=>{fields(x,['components']);return compose(x.components);},
  'composition-replay':x=>{
    if(!Array.isArray(x.components))throw Error('Invalid composition');

@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CGX.AI Offline Workbench</title>
+<style>:root{color-scheme:dark;font:16px/1.5 system-ui;background:#102127;color:#ecf9f4}main{max-width:65rem;margin:auto;padding:1rem}section{margin:1rem 0;padding:1rem;border:1px solid #47656c;border-radius:.8rem;background:#1a3239}label{display:block;margin:.5rem 0}button,select,textarea{font:inherit;color:inherit;background:#223f47;border:1px solid #6f9196;border-radius:.35rem;padding:.45rem}textarea{width:100%;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#a3edd7}li{margin:.5rem 0}</style>
+<main><header><p><a href="stage-viewer.html">Open stage bundle</a> · <a href="front-door.html">Frontier</a> · <a href="gateway.html">Catalogue</a></p><h1>Offline workbench</h1><p>Run built-in reference tools locally. No login or network requests.</p></header>
+<section><h2>Run a typed task</h2><label>Tool <select id="action"><option value="address-view">T173 address → view</option><option value="numeric-translation">Numeral translation</option><option value="convert-measure">Unit conversion</option></select></label>
+<label>Input <textarea id="input" rows="5" maxlength="20000"></textarea></label><button id="run">Run and replay locally</button>
+<button id="task" disabled>Save Five-Trit input</button> <button id="result" disabled>Save Five-Trit result</button> <button id="receipt" disabled>Save replay receipt</button><p id="status" role="status">No task run.</p><pre id="output"></pre></section>
+<section><h2>Offline coverage by stage</h2><ul id="stages"></ul><p>H5 is scoped to typed local composition replay. H6 requires independent qualification and is not activated here.</p></section></main>
+<script id="profile" type="application/octet-stream">__PROFILE__</script>
+<script id="units" type="application/octet-stream">__UNITS__</script>
+<script>
+__WORKBENCH__
+const $=id=>document.getElementById(id), profile=FiveTritObject.decode($('profile').textContent), units=FiveTritObject.decode($('units').textContent);
+const hash=async s=>Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
+const api=makeOfflineWorkbench(FiveTritObject,{convert,facetAddress,projectAddress,convertUnits},profile,units,hash);
+const examples={'address-view':{path:[8,173]},'numeric-translation':{from:'binary',to:'five-trit',digits:'10001'},'convert-measure':{from:'Cel',to:'K',value:0}};
+const state=['task','result','receipt'];let saved=null,seq=0;
+function clear(){++seq;saved=null;for(const id of state)$(id).disabled=true;$('output').textContent='';}
+function example(){clear();$('input').value=JSON.stringify(examples[$('action').value],null,2);$('status').textContent='Choose Run to resolve locally.';}
+$('action').addEventListener('change',example);$('input').addEventListener('input',()=>{clear();$('status').textContent='Input changed; run again.';});example();
+$('run').addEventListener('click',async()=>{
+ clear();const g=seq;
+ try{
+  if(!globalThis.crypto?.subtle)throw Error('Open in a browser context with local SHA-256');
+  const task=FiveTritObject.encode({schema:'cgx.offline.task/1',action:$('action').value,input:JSON.parse($('input').value)});
+  const result=await api.run(task),receipt=await api.replay(task,result);
+  if(g!==seq)return;saved={task,result,receipt};
+  $('status').textContent='Exact local replay. No execution authority.';
+  $('output').textContent=JSON.stringify({result:FiveTritObject.decode(result),receipt:FiveTritObject.decode(receipt)},null,2);
+  for(const id of state)$(id).disabled=false;
+ }catch(e){if(g===seq)$('status').textContent=e.message;}
+});
+for(const id of state)$(id).addEventListener('click',()=>{
+ if(!saved)return;const link=document.createElement('a');
+ const url=URL.createObjectURL(new Blob([saved[id]],{type:'text/plain'}));link.href=url;link.download='offline-'+id+'.ft5';link.click();setTimeout(()=>URL.revokeObjectURL(url),1200);
+});
+for(const y of profile.stages){const li=document.createElement('li');li.textContent=y.id+' · '+y.label+' — '+y.offline+'. Open: '+y.pending; $('stages').append(li);}
+</script></html>

@@ -1,16 +1,13 @@
 import { FiveTritObject, pack, unpack, sha256 } from './reference.mjs';
 import { isDeepStrictEqual } from 'node:util';
-const MAX_DEPTH=48;
+import {facetAddress} from './portable-primitives.mjs';
+export {facetAddress};
 export const ATLAS='cgx.toolkit.atlas/1';
 const word=n=>n.toString(3).padStart(5,'0');
 const digest=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const id=x=>typeof x==='string'&&/^cgx:[a-z0-9][a-z0-9:._-]{0,179}$/.test(x);
 const count=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 // Geometry slots are 1-based. They have a namespace distinct from hydration words.
-export function facetAddress(path){
- if(!Array.isArray(path)||path.length===0||path.length>MAX_DEPTH||!path.every(x=>count(x,173)&&x>0))throw Error('Facet path');
- return path.map(word);
-}
 export function hydrationLabel(level){
  if(!count(level,3))throw Error('Unsupported hydration level');
  return {schema:'cgx.hydration/1',level,word:word(level)};

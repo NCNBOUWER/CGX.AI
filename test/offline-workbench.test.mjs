@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {webcrypto,createHash} from 'node:crypto';
+import vm from 'node:vm';
+import {FiveTritObject as F,convert} from '../src/reference.mjs';
+import {facetAddress,projectAddress,convertUnits} from '../src/portable-primitives.mjs';
+import {makeOfflineWorkbench} from '../src/offline-workbench.mjs';
+const read=name=>readFileSync(new URL('../definitions/'+name+'.ft5',import.meta.url),'utf8');
+const profile=F.decode(read('offline-profile')),units=F.decode(read('units'));
+const tools={convert,facetAddress,projectAddress,convertUnits};
+const api=makeOfflineWorkbench(F,tools,profile,units,s=>createHash('sha256').update(s,'ascii').digest('hex'));
+const task=(action,input)=>F.encode({schema:'cgx.offline.task/1',action,input});
+test('offline reference tools operate on typed inputs; H5 is scoped to local cross-facet replay',async()=>{
+ assert.deepEqual(profile.stages.map(s=>s.id),Array.from({length:16},(_,i)=>'S'+i));
+ const a=task('address-view',{path:[8,173]}),bits=task('numeric-translation',{from:'binary',to:'five-trit',digits:'10001'}),temp=task('convert-measure',{value:0,from:'Cel',to:'K'});
+ const r=F.decode(await api.run(a));assert.equal(r.value.label,'8 → 173');assert.equal(r.trace[0].outputSHA256,r.trace[1].inputSHA256);
+ assert.equal(F.decode(await api.run(bits)).value.digits,'00122');
+ assert.equal(F.decode(await api.run(temp)).value.value,273.15);
+ assert.equal(F.decode(await api.replay(a,await api.run(a))).hydration,5);
+ const u=F.decode(await api.replay(temp,await api.run(temp)));assert.equal(u.hydration,4);assert.equal(u.h6,false);
+ await assert.rejects(api.replay(a,await api.run(temp)),/mismatch/);
+ await assert.rejects(api.run(task('convert-measure',{value:0,from:'Cel',to:'m'})),/incompatible/);
+ await assert.rejects(api.run(task('execute',{})),/Unknown/);
+});
+test('standalone browser control produces identical output with no network APIs',async()=>{
+ const html=readFileSync(new URL('../offline.html',import.meta.url),'utf8'), nodes=new Map();
+ const n=()=>({value:'',children:[],handlers:{},append(x){this.children.push(x);},addEventListener(k,f){this.handlers[k]=f;}});
+ const doc={createElement:n,getElementById(id){if(!nodes.has(id))nodes.set(id,n());return nodes.get(id);}},g=doc.getElementById;
+ g('profile').textContent=read('offline-profile');g('units').textContent=read('units');g('action').value='address-view';
+ vm.runInNewContext(html.match(/<script>\n([\s\S]+?)<\/script>/)[1],{document:doc,TextEncoder,TextDecoder,Uint8Array,crypto:webcrypto});
+ await g('run').handlers.click();
+ const r=JSON.parse(g('output').textContent),x=task('address-view',{path:[8,173]});
+ assert.equal(F.encode(r.result),await api.run(x));
+ assert.equal(F.encode(r.receipt),await api.replay(x,F.encode(r.result)));
+ assert.equal(g('stages').children.length,16);
+});

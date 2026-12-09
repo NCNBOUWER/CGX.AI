@@ -1,3 +1,4 @@
+import {convertUnits} from './portable-primitives.mjs';
 import {readFileSync} from 'node:fs';
 import {FiveTritObject as F} from './reference.mjs';
 import {facetAddress} from './toolkit.mjs';
@@ -62,21 +63,7 @@ export function fullIndex(){
  return F.encode({schema:'cgx.structure.index/2',entries:early.concat(later)});
 }
 export function units(){return asset('units.ft5');}
-export function convertMeasure(value,from,to){
- if(!Number.isFinite(value))throw Error('Finite reading required');
- const index=new Map(units().records.map(r=>[r.id,r]));
- const a=index.get(from), b=index.get(to);
- if(!a||!b||a.dimension!==b.dimension)throw Error('Unknown or incompatible units');
- const x=a.toBase,y=b.toBase;
- let base=(value+x.offset)*x.numerator/x.denominator;
- if(a.dimension==='temperature-absolute'&&base<0){
-  if(base < -1e-12)throw Error('Absolute temperature below zero');
-  base=0;
- }
- const result=base*y.denominator/y.numerator-y.offset;
- if(!Number.isFinite(result))throw Error('Conversion overflow');
- return Object.is(result,-0)?0:result;
-}
+export function convertMeasure(value,from,to){return convertUnits(units(),value,from,to);}
 export function raphaelAtlas(){
  const shards=['terms-1','terms-2','terms-3','nodes'].map(n=>asset('raphael-'+n+'.ft5'));
  return {schema:'cgx.raphael.registry/1',sourceProfile:shards[3].sourceProfile,groups:shards[3].groups,humanIndex:shards[3].humanIndex,selectors:shards[3].selectors,nodes:shards[3].nodes,terms:shards.slice(0,3).flatMap(s=>s.terms),operators:asset('raphael-operators.ft5').operators};
