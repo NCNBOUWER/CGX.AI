@@ -12,7 +12,7 @@ export function discoveryRegistry(){
 }
 export function assessSource(row,get){
  if(!row||typeof row.id!=='string'||!/^[-a-z0-9]{1,64}$/.test(row.id)||typeof row.revision!=='string'||!/^([a-f0-9]{40}|[a-f0-9]{64})$/.test(row.revision)||
-   !digest(row.licenseSHA256)||!digest(row.interfaceSHA256)||row.scope!=='interface-metadata-only'||typeof get!=='function')throw Error('Invalid source review contract');
+   !digest(row.licenseSHA256)||!digest(row.interfaceSHA256)||row.scope!==(row.format==='evidence-limits-design-reference'?'design-pattern-only':'interface-metadata-only')||typeof get!=='function')throw Error('Invalid source review contract');
  const report={schema:'cgx.source-discovery.receipt/1',id:row.id,revision:row.revision,license:row.licenseId,scope:row.scope,sourceCopied:false,promoted:false,authority:'none'};
  if(row.licenseId!=='MIT')return {receipt:F.encode({...report,decision:'held-unsupported-license-label'}),batch:null};
  let license;
@@ -24,10 +24,17 @@ export function assessSource(row,get){
  const observedInterface=sha256(source);
  if(observedInterface!==row.interfaceSHA256)return {receipt:F.encode({...report,decision:'held-interface-mismatch',observedLicense,observedInterface}),batch:null};
  let proposal;
- try{proposal=api.fromInterfaceDescription(row.format,decoder.decode(source));}
+ const design=row.format==='evidence-limits-design-reference';
+ try{
+  const text=decoder.decode(source);
+  if(design){
+   if(!/^# REA: Reverse Engineer Anything$/m.test(text)||!text.includes('evidence and limitations'))throw Error('Reviewed evidence-report pattern not found');
+   proposal=api.fromDesignReference();
+  }else proposal=api.fromInterfaceDescription(row.format,text);
+ }
  catch{return {receipt:F.encode({...report,decision:'held-unrecognized-description',observedLicense,observedInterface}),batch:null};}
  const batch=api.batch([proposal]);
- return {receipt:F.encode({...report,decision:'documented-interface-review-only',observedLicense,observedInterface,batchSHA256:sha256(Buffer.from(batch,'ascii'))}),batch};
+ return {receipt:F.encode({...report,decision:design?'design-reference-review-only':'documented-interface-review-only',observedLicense,observedInterface,batchSHA256:sha256(Buffer.from(batch,'ascii'))}),batch};
 }
 export function reviewPinnedSource(root,checkout,sourceId){
  const row=discoveryRegistry().sources.find(x=>x.id===sourceId);

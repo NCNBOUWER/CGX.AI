@@ -15,7 +15,7 @@ export function makeCapacityIntake(F){
   return 'opaque';
  }
  function draft(kind,profile='format-hint',input=[],output=[],functions=[]){
-  if(!fixedTypes.includes(kind)||!['format-hint','declared-interface','documented-interface'].includes(profile)||(profile==='documented-interface'&&kind!=='document')||(profile==='declared-interface'&&!declaredKinds.includes(kind)))throw Error('Unknown proposal class');
+  if(!fixedTypes.includes(kind)||!['format-hint','declared-interface','documented-interface','design-reference'].includes(profile)||(['documented-interface','design-reference'].includes(profile)&&kind!=='document')||(profile==='declared-interface'&&!declaredKinds.includes(kind)))throw Error('Unknown proposal class');
   if(![input,output,functions].every(a=>Array.isArray(a)&&a.length<=24))throw Error('Interface bounds');
   if(profile==='format-hint'&&(input.length||output.length||functions.length))throw Error('A file hint cannot declare capabilities');
   return {schema:tag,kind,profile,interface:{inputs:sorted(input,knownPorts),outputs:sorted(output,knownPorts),functions:sorted(functions,knownFunctions)},status:'review-required',execution:false,sourceAttached:false};
@@ -45,6 +45,9 @@ export function makeCapacityIntake(F){
   }else throw Error('Unknown description type');
   return F.encode(draft('document','documented-interface',['structured-record'],['typed-result'],['validate-structure']));
  }
+ function fromDesignReference(){
+  return F.encode(draft('document','design-reference',['structured-record'],['typed-result'],['project-view']));
+ }
  function verify(body){
   const p=F.decode(body);
   if(p?.schema!==tag||F.encode(draft(p.kind,p.profile,p.interface?.inputs,p.interface?.outputs,p.interface?.functions))!==body)throw Error('Noncanonical capacity proposal');
@@ -59,5 +62,5 @@ export function makeCapacityIntake(F){
   if(d?.schema!=='cgx.capacity-batch/1'||!Array.isArray(d.proposals)||d.proposals.length>256||batch(d.proposals.map(F.encode))!==body)throw Error('Noncanonical review batch');
   return d;
  }
- return Object.freeze({fromHint,fromDeclaration,fromInterfaceDescription,verify,batch,verifyBatch});
+ return Object.freeze({fromHint,fromDeclaration,fromInterfaceDescription,fromDesignReference,verify,batch,verifyBatch});
 }

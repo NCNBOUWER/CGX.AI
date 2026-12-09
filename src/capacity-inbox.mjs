@@ -99,8 +99,10 @@ export function retainDiscovery(root,receipt,batch){
  const v=F.decode(receipt),keys=['schema','id','revision','license','scope','sourceCopied','promoted','authority','decision','observedLicense','observedInterface','batchSHA256'];
  if(!v||typeof v!=='object'||Object.keys(v).some(k=>!keys.includes(k))||v.schema!=='cgx.source-discovery.receipt/1'||v.sourceCopied!==false||v.promoted!==false||v.authority!=='none')throw Error('Unexpected source evidence');
  if(batch!==null){
-  if(v.decision!=='documented-interface-review-only'||v.batchSHA256!==hash(batch))throw Error('Discovery batch evidence mismatch');
-  api.verifyBatch(batch);
+  if(!['documented-interface-review-only','design-reference-review-only'].includes(v.decision)||v.batchSHA256!==hash(batch))throw Error('Discovery batch evidence mismatch');
+  const p=api.verifyBatch(batch).proposals;
+  const expected=v.decision==='design-reference-review-only'?'design-reference':'documented-interface';
+  if(!p.length||p.some(row=>row.profile!==expected))throw Error('Discovery decision and proposal profile do not match');
  }else if(typeof v.decision!=='string'||!v.decision.startsWith('held-'))throw Error('Missing discovery batch');
  const box=initInbox(root);
  return {decision:v.decision,receipt:output(box,'source-review',receipt),batch:batch===null?null:output(box,'batch',batch),sourceCopied:false,promoted:false};

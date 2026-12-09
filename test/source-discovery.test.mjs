@@ -27,3 +27,17 @@ test('checked bytes yield only a prior-review interface shape and digest evidenc
  assert.equal(F.decode(mismatch.receipt).decision,'held-interface-mismatch');
  assert.equal(discoveryRegistry().sources[0].id,'json-schema-types');
 });
+test('REA design evidence is distinct from interface evidence and cannot qualify',()=>{
+ const ref=discoveryRegistry().sources.find(x=>x.id==='rea-evidence-review');
+ assert.equal(ref.scope,'design-pattern-only');
+ const readme=Buffer.from('# REA: Reverse Engineer Anything\nTest fixture: evidence and limitations. SOURCE_NOT_RETAINED.');
+ const out=assessSource({...row,...ref,licenseSHA256:sha256(license),interfaceSHA256:sha256(readme)},p=>p==='LICENSE'?license:readme);
+ const batch=api.verifyBatch(out.batch),x=batch.proposals[0];
+ assert.equal(x.profile,'design-reference');assert.equal(x.execution,false);
+ assert.deepEqual(x.interface.functions,['project-view']);
+ assert.doesNotMatch(JSON.stringify(batch),/SOURCE_NOT_RETAINED|README|morluto/);
+ assert.equal(F.decode(out.receipt).decision,'design-reference-review-only');
+ const q=addBatch(out.batch),id=openQueue(q).entries[0].id;
+ assert.throws(()=>decideQueue(q,id,{disposition:'ready-for-qualification',target:null,evidence:sha256(license)}),/declared function/);
+ assert.equal(openQueue(decideQueue(q,id,{disposition:'hold',target:null,evidence:null})).entries[0].review.disposition,'hold');
+});
