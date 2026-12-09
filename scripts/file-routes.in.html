@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CGX.AI file routes</title>
+<style>:root{color-scheme:dark;font:16px system-ui;color:#e5f4ee;background:#101a20}main{max-width:48rem;margin:auto;padding:1.5rem}a{color:#9ee6d3}input,button{font:inherit;margin:.4rem;padding:.55rem}output{display:block;margin:1rem 0}</style>
+<main><a href="../index.html">CGX.AI home</a><h1>Choose a file route</h1><p>Type a filename or suffix. This checks the name only and never opens, uploads, or runs a file.</p>
+<form id="route"><label>File name <input id="label" placeholder="apple.cgx.html" required maxlength="4096"></label><button>Suggest a route</button></form>
+<output id="result" aria-live="polite"></output><a id="target" hidden>Open the recommended tool</a>
+<p><a href="../docs/FILE-ROUTES.md">How the routes work</a> · <a href="../definitions/file-routes.ft5" download>Download Five-Trit route map</a></p></main>
+<script type="application/octet-stream" id="registry">__REGISTRY__</script>
+<script>
+__ROUTER__
+const get=id=>document.getElementById(id);
+const suggest=makeFileRoutes(FiveTritObject.decode(get('registry').textContent));
+get('route').addEventListener('submit',ev=>{
+ ev.preventDefault();
+ const r=suggest(get('label').value.trim()), link=get('target');
+ get('result').textContent=r.family+' · '+r.note+' Route limit: '+r.maxBytes.toLocaleString()+' bytes.';
+ link.href='../'+r.entry;
+ link.hidden=false;
+});
+</script>
+</html>
