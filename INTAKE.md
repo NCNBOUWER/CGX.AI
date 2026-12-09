@@ -1,6 +1,6 @@
 # Propose, review, qualify
 
-The existing maintainer browser exports a *structure-only* Five-Trit batch. This review tool reads the batch into a local queue. Identical proposal shapes collapse to one fingerprint, keeping any previous decision. This identifies the proposal shape, not the input file or its author.
+The [one-folder inbox](INBOX.md) is the primary local entry and can prepare a proposal-only Git patch. The existing maintainer browser exports a *structure-only* Five-Trit batch. This review tool reads the batch into a local queue. Identical proposal shapes collapse to one fingerprint, keeping any previous decision. This identifies the proposal shape, not the input file or its author.
 
 ```sh
 node review-intake.mjs ingest - capacity-review.ft5 queue-1.ft5

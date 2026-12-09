@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CGX.AI Maintainer Intake</title>
 <style>:root{color-scheme:dark;font:16px system-ui;background:#101f25;color:#e8f8ef}main{max-width:58rem;margin:auto;padding:1.2rem}section{padding:1.1rem;margin:1rem 0;border:1px solid #42635f;border-radius:.6rem;background:#182e33}#drop{border-style:dashed}button,input{font:inherit;padding:.5rem;color:inherit;background:#25454a;border:1px solid #749392;border-radius:.35rem}a{color:#ace5d0}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
 <main><p><a href="gateway.html">Public gateway</a> · <a href="front-door.html">Byte-preserving Frontier</a></p><h1>Maintain the capacity library</h1><p>Prepare a review batch of reusable interface sketches. Local only. Source files, weights, paths, metadata, names, and topology are never exported.</p>
-<section id="drop"><h2>Drop files or declarations</h2><p>Any file gets a type hint only. An explicit <code>.capability.json</code> declaration can supply standard input, output and function categories. Source content and executable data are not inspected.</p><label>Choose files <input id="files" type="file" multiple></label></section>
+<section id="drop"><h2>Drop files or declarations</h2><p>Any file gets a type hint only. An explicit <code>.capability.json</code> declaration can supply standard input, output and function categories. Source content and executable data are not inspected.</p><label>Choose files <input id="files" type="file" multiple></label><label>Choose an inbox folder <input id="folder" type="file" webkitdirectory multiple></label></section>
 <section><h2>Review the proposed additions</h2><p id="status" role="status">No proposals.</p><pre id="preview"></pre><button id="export" disabled>Download Five-Trit review batch</button> <button id="clear">Clear</button></section></main>
 <script>
 __INTAKE_CODE__
@@ -18,9 +18,10 @@ async function accept(files){
  for(const file of files){
   if(epoch!==generation)return;
   try{
-   const declare=file.name.toLowerCase().endsWith('.capability.json');
-   if(declare&&file.size>32768)throw Error('Declaration too large');
-   const candidate=declare?intake.fromDeclaration(await file.text()):intake.fromHint(file.name);
+   const label=file.name.toLowerCase(),declare=label.endsWith('.capability.json');
+   const kind=label.endsWith('.schema.json')?'json-schema':label==='openapi.json'||label.endsWith('.openapi.json')?'openapi':null;
+   if((declare||kind)&&file.size>32768)throw Error('Descriptor too large');
+   const candidate=declare?intake.fromDeclaration(await file.text()):kind?intake.fromInterfaceDescription(kind,await file.text()):intake.fromHint(file.name);
    if(epoch!==generation)return;
    if(records.has(candidate)){duplicates++;continue;}
    if(records.size>=256)throw Error('Batch full');
@@ -30,6 +31,9 @@ async function accept(files){
  paint(records.size+' unique proposals, '+duplicates+' duplicates and '+rejected+' held. No source content exported.');
 }
 $('files').addEventListener('change',e=>accept(e.target.files));
+$('folder').addEventListener('change',e=>accept(Array.from(e.target.files).filter(f=>{
+ const p=f.webkitRelativePath.split('/');return p.length===2&&!p[1].startsWith('.');
+})));
 $('drop').addEventListener('dragover',e=>e.preventDefault());
 $('drop').addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer)return accept(e.dataTransfer.files);});
 $('clear').addEventListener('click',()=>{generation++;records.clear();paint('No proposals.');});

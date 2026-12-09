@@ -15,7 +15,7 @@ export function makeCapacityIntake(F){
   return 'opaque';
  }
  function draft(kind,profile='format-hint',input=[],output=[],functions=[]){
-  if(!fixedTypes.includes(kind)||!['format-hint','declared-interface'].includes(profile)||(profile==='declared-interface'&&!declaredKinds.includes(kind)))throw Error('Unknown proposal class');
+  if(!fixedTypes.includes(kind)||!['format-hint','declared-interface','documented-interface'].includes(profile)||(profile==='documented-interface'&&kind!=='document')||(profile==='declared-interface'&&!declaredKinds.includes(kind)))throw Error('Unknown proposal class');
   if(![input,output,functions].every(a=>Array.isArray(a)&&a.length<=24))throw Error('Interface bounds');
   if(profile==='format-hint'&&(input.length||output.length||functions.length))throw Error('A file hint cannot declare capabilities');
   return {schema:tag,kind,profile,interface:{inputs:sorted(input,knownPorts),outputs:sorted(output,knownPorts),functions:sorted(functions,knownFunctions)},status:'review-required',execution:false,sourceAttached:false};
@@ -26,6 +26,20 @@ export function makeCapacityIntake(F){
   const x=JSON.parse(text);
   if(x?.schema!=='cgx.capacity-declaration/1'||!declaredKinds.includes(x.kind))throw Error('Unsupported declaration');
   return F.encode(draft(x.kind,'declared-interface',x.inputs??[],x.outputs??[],x.functions??[]));
+ }
+ function fromInterfaceDescription(kind,text){
+  if(typeof text!=='string'||new TextEncoder().encode(text).length>32768)throw Error('Interface description too large');
+  const x=JSON.parse(text),obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  if(!obj(x))throw Error('Invalid interface description');
+  if(kind==='openapi'){
+   if(typeof x.openapi!=='string'||!/^3[.][01][.][0-9]+$/.test(x.openapi)||!obj(x.paths)||Object.keys(x.paths).length>128||
+      !Object.values(x.paths).some(v=>obj(v)&&Object.keys(v).some(k=>['get','post','put','patch','delete','head','options'].includes(k)&&obj(v[k]))))
+    throw Error('Unsupported OpenAPI description');
+  }else if(kind==='json-schema'){
+   if((x.type!=='object'&&!obj(x.properties))||(Object.hasOwn(x,'$schema')&&typeof x.$schema!=='string'))
+    throw Error('Expected a declarative object schema');
+  }else throw Error('Unknown description type');
+  return F.encode(draft('document','documented-interface',['structured-record'],['typed-result'],['validate-structure']));
  }
  function verify(body){
   const p=F.decode(body);
@@ -41,5 +55,5 @@ export function makeCapacityIntake(F){
   if(d?.schema!=='cgx.capacity-batch/1'||!Array.isArray(d.proposals)||d.proposals.length>256||batch(d.proposals.map(F.encode))!==body)throw Error('Noncanonical review batch');
   return d;
  }
- return Object.freeze({fromHint,fromDeclaration,verify,batch,verifyBatch});
+ return Object.freeze({fromHint,fromDeclaration,fromInterfaceDescription,verify,batch,verifyBatch});
 }
