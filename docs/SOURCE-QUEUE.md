@@ -27,3 +27,7 @@ Held and inventory-only entries never enter next review. The discovery backlog i
 Use `node tools/source-evidence.mjs build QUEUE SELECTED_WITNESSES.json OVERLAY.ft5`, then repeat with `replay`. A witness has `documentId`, connector-reported `revisionId`, `sourceTab`, `paragraphs` (ordered `{start,end,text}`), and `findings` (a permitted facet, short summary, and the supporting `starts`). The overlay verifies the queue manifest and binds each finding to the hashes of its observed text ranges. A held or unidentified source cannot be bound.
 
 Keep both the exact selected text and the overlay private. This test replays the recorded observation, not the provider itself, and a source document's statements are not proof of deployed behavior, acceptance, or current authority. Follow-on Git and local checks must be recorded separately.
+
+## Map content, context, and function separately
+
+`node tools/source-understanding.mjs build QUEUE WITNESSES.json OVERLAY.ft5 ANNOTATIONS.json OUTPUT.ft5` binds reviewer-written annotations to the replayed observations. Each annotation identifies `documentId` and zero-based `findingIndex`, gives `context`, `function`, `limit`, a disposition (`reuse-reference`, `needs-comparison`, `outside-baseline`, or `held`), and `baselineKeys` that must exist. The result counts mapped versus selected findings; it does not claim unreviewed source coverage. Re-run with `replay` for exact readback. Reusing a reference is not verified equivalence, execution authority, or a capacity promotion.

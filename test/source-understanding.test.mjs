@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {FiveTritObject as F} from '../src/reference.mjs';
+import {mergeSources} from '../src/source-queue.mjs';
+import {bindSourceEvidence} from '../src/source-evidence.mjs';
+import {mapSourceUnderstanding} from '../src/source-understanding.mjs';
+const documentId='fixture_doc_001';
+const q=mergeSources([{type:'drive',raw:JSON.stringify({schema:'cgx.drive.private-inventory/1',entries:[{id:documentId,title:'Synthetic source',url:'https://docs.google.com/document/d/'+documentId+'/edit',disposition:'staged-reference-only'}]})}],0);
+const w=[{documentId,revisionId:'fixture',sourceTab:'t.0',paragraphs:[{start:1,end:9,text:'document'}],findings:[{facet:'source-provenance',summary:'Preserve context.',starts:[1]}]}];
+const overlay=bindSourceEvidence(q,w);
+test('content understanding records explicit function, limitations and real baseline references',()=>{
+ const a={documentId,findingIndex:0,context:'Source ownership',function:'Reference original bytes',limit:'No deployment claim',disposition:'reuse-reference',baselineKeys:['tool:frontier']};
+ const r=mapSourceUnderstanding(q,w,overlay,[a]), d=F.decode(r);
+ assert.equal(r,mapSourceUnderstanding(q,w,overlay,[a]));
+ assert.deepEqual({...d.coverage},{mapped:1,ofSelectedFindings:1,remaining:0,allSourcesUnderstood:false});
+ assert.equal(d.rows[0].baseline[0].key,'tool:frontier');assert.equal(d.rows[0].equivalenceVerified,false);
+ assert.throws(()=>mapSourceUnderstanding(q,w,overlay,[{...a,baselineKeys:['tool:made-up']}]),/annotation/);
+ assert.throws(()=>mapSourceUnderstanding(q,w,overlay,[a,a]),/duplicate/);
+ assert.equal(F.decode(mapSourceUnderstanding(q,w,overlay,[])).coverage.remaining,1);
+});
