@@ -1,8 +1,8 @@
 # CGX.AI
 
-A runnable library of CGX capabilities, converters, skills, facets, methods, and workflows. This is not the CGX build manual.
+A runnable library of CGX capabilities, converters, skills, facets, methods, and workflows. The separate CGX repository is maintained manually and is outside this project.
 
-**Start:** [Capability browser](index.html) · [Five-Trit atlas](atlas.ft5) · [Training vectors](training.ft5) · [Run the toolkit](TOOLKIT.md)
+**Start:** [User guide](MANUAL.md) · [Capability browser](index.html) · [Five-Trit atlas](atlas.ft5) · [Training vectors](training.ft5) · [Run the toolkit](TOOLKIT.md)
 
 ## S0 — Foundations
 
