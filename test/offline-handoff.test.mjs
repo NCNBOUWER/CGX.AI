@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateKeyPairSync} from 'node:crypto';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {FiveTritObject as F,sha256} from '../src/reference.mjs';
+import {exportPeer,issueChallenge,respondToChallenge,verifyHandoff,localFixture} from '../src/offline-handoff.mjs';
+import {claimReviewReceipt} from '../src/offline-handoff-claims.mjs';
+const now=1000,payload=sha256(Buffer.from('synthetic proof'));
+test('readback signs the exact bytes and produces one persistent local claim',()=>{
+ const f=localFixture(payload,now), r=verifyHandoff(f);
+ assert.equal(r.signaturesVerified,true);assert.equal(r.authority,'none');
+ const path=join(mkdtempSync(join(tmpdir(),'cgx-handoff-')),'claims.db');
+ const claim=F.decode(claimReviewReceipt(path,f));assert.equal(claim.claim,'recorded-locally');
+ assert.equal(claim.payloadSHA256,payload);assert.equal(claim.nativeExecution,false);
+ assert.throws(()=>claimReviewReceipt(path,{...f,now:now+1}),/already consumed/);
+});
+test('reject expiry, wrong payload, response tampering and revoked keys',()=>{
+ const f=localFixture(payload,now);
+ assert.throws(()=>verifyHandoff({...f,now:now+120}),/expired/);
+ assert.throws(()=>verifyHandoff({...f,observedSHA256:'0'.repeat(64)}),/payload mismatch/);
+ const forged=F.decode(f.responseBody);
+ const proof=F.decode(forged.body);proof.observedSHA256='1'.repeat(64);forged.body=F.encode(proof);
+ assert.throws(()=>verifyHandoff({...f,responseBody:F.encode(forged)}),/Invalid handoff signature/);
+ const trust=F.decode(f.trustBody);trust.records[1].revoked=true;
+ assert.throws(()=>verifyHandoff({...f,trustBody:F.encode(trust)}),/revoked/);
+ const another=localFixture(payload,now);
+ assert.throws(()=>verifyHandoff({...f,responseBody:another.responseBody}),/Invalid handoff signature/);
+});
+test('an explicitly named peer must use its pinned key and match its own observed bytes',()=>{
+ const a=generateKeyPairSync('ed25519'),b=generateKeyPairSync('ed25519'),c=generateKeyPairSync('ed25519');
+ const issuer='cgx:node:demo-a',peer='cgx:node:demo-b';
+ const trustBody=F.encode({schema:'cgx.handoff.trust/1',records:[exportPeer(issuer,'issuer',a.publicKey),exportPeer(peer,'peer',b.publicKey)]});
+ const challengeBody=issueChallenge({issuer,peer,payloadSHA256:payload,now},a.privateKey);
+ const q={challengeBody,trustBody,peer,observedSHA256:payload,now};
+ assert.throws(()=>respondToChallenge({...q,peer:'cgx:node:demo-c'},b.privateKey),/Peer or observed/);
+ assert.throws(()=>respondToChallenge(q,c.privateKey),/Invalid handoff signature/);
+ const responseBody=respondToChallenge(q,b.privateKey);
+ assert.ok(verifyHandoff({...q,responseBody,issuer}).signaturesVerified);
+});
