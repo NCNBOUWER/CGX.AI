@@ -18,6 +18,8 @@ Start with [index.html](../index.html), the only file at the repository root. It
 | [site/](../site/) | External site integration snippets; not deployments |
 | [.github/](../.github/) | GitHub overview and metadata |
 
+**Reuse before intake:** [Local capability alignment](LOCAL-CAPABILITIES.md) covers Python imports, frozen dependencies, and gaps worth bridging.
+
 **Starting intake:** Open the [Intake workspace](../browser/maintainer-intake.html) to drop files or list sources; follow the [intake workflow](INTAKE-WORKFLOW.md) through review and Git.
 
 **Choosing a format:** [File routes](../browser/file-routes.html) suggests the right intake or inspection tool, including for hybrid wrappers and unknown file types.

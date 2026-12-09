@@ -89,3 +89,7 @@ node tools/intake-session.mjs inspect first-seeds.ft5
 ```
 
 Keep the session outside Git. Before any new intake, pin the relevant official release or commit, verify the specific documentation or fixture and its licence, and compare that one interface with the baseline. Write an independent fixture before any generic promotion. A complete tailored release would be a separate CGX.CCC decision.
+
+## Local-first additions
+
+See the [capability alignment guide](../docs/LOCAL-CAPABILITIES.md). The Five-Trit seed map now includes formal mathematics (Mathlib), database consistency (SQLite), operating-system interfaces (POSIX and WASI), and civilian result-file metadata (NASA GMAT). These remain candidates; project-specific MPL stays with its owner. Map the missing interface, not the entire upstream product.

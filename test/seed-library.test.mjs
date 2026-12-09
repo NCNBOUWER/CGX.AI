@@ -8,7 +8,7 @@ import {FiveTritObject as F} from '../src/reference.mjs';
 const run=(...args)=>spawnSync(process.execPath,['tools/seed-library.mjs',...args],{cwd:new URL('../',import.meta.url),encoding:'utf8'});
 test('seed graph separates reviewed evidence, public inventory and candidate state',()=>{
  const v=run('verify');assert.equal(v.status,0,v.stderr);
- assert.deepEqual(JSON.parse(v.stdout),{branches:7,reviewed:2,candidates:15,knownPublic:9,authority:'none'});
+ assert.deepEqual(JSON.parse(v.stdout),{branches:11,reviewed:2,candidates:20,knownPublic:9,authority:'none'});
  const m=JSON.parse(run('list').stdout);
  assert.ok(m.branches.flatMap(b=>b.candidates).every(x=>x.revision===null&&x.rights==='not-reviewed'&&x.execution===false));
  assert.ok(!JSON.stringify(m).includes('Achilles.Local'));
