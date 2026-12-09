@@ -21,3 +21,9 @@ Pass any combination of those input types. A reference-only source queue is vali
 | Capability review | Compare an evidence-backed declaration with the baseline. The two intake routes remain distinct: a source locator never turns into a capacity by itself, and a proposal never counts as admitted. |
 
 Held and inventory-only entries never enter next review. The discovery backlog is a separate number, not a count of source records already read. A displayed title is metadata, not content understanding. The queue does not open documents, authorise an agent, or dispatch work. The [Five-Trit flow](../definitions/source-queue-flow.ft5) describes the stages for another consumer. An authenticated host binding and the existing release gates remain separate.
+
+## Bind selected Drive evidence without changing the queue
+
+Use `node tools/source-evidence.mjs build QUEUE SELECTED_WITNESSES.json OVERLAY.ft5`, then repeat with `replay`. A witness has `documentId`, connector-reported `revisionId`, `sourceTab`, `paragraphs` (ordered `{start,end,text}`), and `findings` (a permitted facet, short summary, and the supporting `starts`). The overlay verifies the queue manifest and binds each finding to the hashes of its observed text ranges. A held or unidentified source cannot be bound.
+
+Keep both the exact selected text and the overlay private. This test replays the recorded observation, not the provider itself, and a source document's statements are not proof of deployed behavior, acceptance, or current authority. Follow-on Git and local checks must be recorded separately.
