@@ -12,4 +12,6 @@ The [Five-Trit manifest](../stages/atlas.ft5) gives each index's digest, plus sh
 
 Structural definitions are not executable. A local reference binding is not a native session, production deployment, or authority to run. Unbound workflows and stage requirements remain visible. H5/H6 are hydration/qualification questions, not new stages beyond S15.
 
+The [Five-Trit execution guide](FIVE-TRIT-EXECUTION.md) shows the S10 evaluator and S15 review program separately from native deployment.
+
 External Libraries and inbox proposals remain supporting lanes. The public atlas does not import BouwerBase task records, tailored workspace state, or RömerGrex and CGX.CCC packages. It indexes the generic capacities those products can later reference.

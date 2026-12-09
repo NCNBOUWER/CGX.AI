@@ -28,8 +28,9 @@ export function stageAtlasFiles(){
   const structure=i>=4?'stages/'+stage+'/structures.ft5':'src/s0-s3-library.mjs';
   tools.push(...supplemental.tools.filter(x=>x.stage===stage));
   const training=i===2?['stages/S2/training/training.ft5']:[];
-  for(const p of [structure,...training,...tools.map(t=>t.entry)])if(!existsSync(root(p)))throw Error('Missing stage artifact: '+p);
-  const map={schema:'cgx.stage.atlas.index/1',stage,label,structure,training,items,skills,tools,requirements:required.requires,pending:required.pending,
+  const programs=i===15?['stages/S15/source-review.program.ft5','stages/S15/source-review.example.ft5']:[];
+  for(const p of [structure,...training,...programs,...tools.map(t=>t.entry)])if(!existsSync(root(p)))throw Error('Missing stage artifact: '+p);
+  const map={schema:'cgx.stage.atlas.index/1',stage,label,structure,training,programs,items,skills,tools,requirements:required.requires,pending:required.pending,
     structuralHydration:[1,2,3,4],authority:'none',deployment:false};
   const text=F.encode(map);
   files.set(index,text);stages.push({stage,label,index,sha256:hash(text),members:items.length,skills:skills.length,tools:tools.length});

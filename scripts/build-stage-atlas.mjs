@@ -12,6 +12,7 @@ const html=atlas.stages.map(x=>{
  const d=F.decode(files.get(x.index));
  const list=xs=>'<ul>'+xs.map(i=>'<li>'+esc(label.get(i.key)??i.label??i.key)+' <small>('+esc(i.state)+')</small></li>').join('')+'</ul>';
  return '<details id="'+x.stage+'"><summary>'+x.stage+' · '+esc(x.label)+' · '+x.members+' entries</summary><p><a href="'+x.stage+'/index.ft5" download>Stage index</a> · <a href="../'+esc(d.structure)+'">Structural source</a>'+
+ (d.programs.length?' · <a href="../'+esc(d.programs[0])+'" download>Five-Trit review program</a>':'')+
  (d.training.length?' · <a href="../'+esc(d.training[0])+'" download>Training vectors</a>':'')+'</p><h3>Skills</h3>'+list(d.skills)+'<h3>Tools</h3>'+list(d.tools)+
  '<h3>Still needed</h3><ul>'+d.pending.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>';
 }).join('\n');
