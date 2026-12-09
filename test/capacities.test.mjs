@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {FiveTritObject as F} from '../src/reference.mjs';
+import {encodeCapacityAtlas,callCapacity} from '../src/capacities.mjs';
+import {encodeObject,inspectObject,digestObject,resolveNested,nestedExample} from '../src/t173.mjs';
+test('all S stages enumerate distinct capability descriptors and typed entry points',()=>{
+ const a=F.decode(encodeCapacityAtlas()), all=a.families.flatMap(x=>x.capacities);
+ assert.equal(a.families.length,16);assert.equal(all.length,48);
+ assert.equal(new Set(all.map(x=>x.id)).size,48);
+ assert.equal(all.filter(x=>x.status==='local-call').length,5);
+ assert.equal(all.filter(x=>x.status==='cli-reference').length,6);
+ assert.ok(all.every(x=>x.authority==='none'));
+ const id='cgx:capacity:facet-address';
+ const output=F.decode(callCapacity(F.encode({schema:'cgx.capacity-query/1',id,input:{slots:[173]}})));
+ assert.deepEqual(output.result,['20102']);
+ assert.throws(()=>callCapacity(F.encode({schema:'cgx.capacity-query/1',id:'cgx:capacity:plugin-descriptor',input:{}})),/No callable/);
+});
+test('nested query loads only its path; identity survives revision; self-ref does not recurse',async()=>{
+ const ex=nestedExample(), all=new Map(ex.objects.map(x=>[x.digest,x.body])), fetched=[];
+ const unused=encodeObject({id:'cgx:demo:other-branch',type:1,children:[],links:[]});
+ const updatedRoot=encodeObject({id:'cgx:demo:collective',type:1,children:[{slot:8,id:'cgx:demo:task',digest:ex.objects[1].digest,ceiling:2},{slot:9,id:'cgx:demo:other-branch',digest:digestObject(unused),ceiling:1}],links:[]});
+ const d=digestObject(updatedRoot);
+ all.set(d,updatedRoot);all.set(digestObject(unused),unused);
+ const at=await resolveNested(d,ex.path,3,3,digest=>{fetched.push(digest);return all.get(digest)});
+ assert.equal(at.id,'cgx:demo:skill');assert.equal(at.hydration.level,1);
+ assert.equal(at.object.links[0].relation,'self');assert.equal(fetched.length,3);
+ assert.ok(!fetched.includes(digestObject(unused)));
+ assert.equal(inspectObject(updatedRoot).id,inspectObject(all.get(ex.root)).id);
+ assert.notEqual(d,ex.root);
+ const h=await resolveNested(d,[8],0,3,x=>all.get(x));assert.equal(h.state,'held');assert.equal(h.trail.length,1);
+});
+test('reserved marker, forged bytes and same-ID containment are rejected',async()=>{
+ assert.throws(()=>encodeObject({id:'cgx:demo:a',type:174,children:[],links:[]}),/Invalid/);
+ const ex=nestedExample(),all=new Map(ex.objects.map(x=>[x.digest,x.body]));
+ await assert.rejects(resolveNested(ex.root,ex.path,1,1,()=>ex.objects[1].body),/mismatched/);
+ const id='cgx:demo:self',leaf=encodeObject({id,type:2,children:[],links:[]});
+ const parent=encodeObject({id,type:2,children:[{slot:1,id,digest:digestObject(leaf),ceiling:1}],links:[]});
+ all.set(digestObject(leaf),leaf);all.set(digestObject(parent),parent);
+ await assert.rejects(resolveNested(digestObject(parent),[1],1,1,d=>all.get(d)),/cycle/);
+});

@@ -62,6 +62,10 @@ Replace `DIGEST` with the value printed by `store`. The example resolves two lev
 
 Use [structural templates](TEMPLATES.md) to model a file type, semantic facet, tool, workflow or nested composite without importing source content.
 
+## Resolve nested T173 objects
+
+The [capacity atlas](CAPACITIES.md) includes a runnable collective → task → skill fixture, with Five-Trit as the exchange language and separate T173 identity and geometry.
+
 ## For AI and tool builders
 
 1. Pin a repository revision and run `node --test test/*.test.mjs`.
