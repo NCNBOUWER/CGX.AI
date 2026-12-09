@@ -31,3 +31,5 @@ Keep both the exact selected text and the overlay private. This test replays the
 ## Map content, context, and function separately
 
 `node tools/source-understanding.mjs build QUEUE WITNESSES.json OVERLAY.ft5 ANNOTATIONS.json OUTPUT.ft5` binds reviewer-written annotations to the replayed observations. Each annotation identifies `documentId` and zero-based `findingIndex`, gives `context`, `function`, `limit`, a disposition (`reuse-reference`, `needs-comparison`, `outside-baseline`, or `held`), and `baselineKeys` that must exist. The result counts mapped versus selected findings; it does not claim unreviewed source coverage. Re-run with `replay` for exact readback. Reusing a reference is not verified equivalence, execution authority, or a capacity promotion.
+
+For a local byte-level duplicate review which preserves every provider identity, see [source-byte comparison](SOURCE-BYTE-COMPARISON.md).

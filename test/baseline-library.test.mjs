@@ -6,7 +6,7 @@ import {FiveTritObject as F} from '../src/reference.mjs';
 import {buildLibrary,encodeLibrary,searchLibrary,verifyLibrary,auditLibrary} from '../src/baseline-library.mjs';
 test('one baseline resolves all existing structural and tool categories without applied work',()=>{
  const L=buildLibrary(),map=new Map(L.index.entries.map(x=>[x.key,x]));
- assert.equal(L.index.entries.length,427);assert.equal(map.size,427);assert.equal(auditLibrary().retrievable,427);
+ assert.equal(L.index.entries.length,428);assert.equal(map.size,428);assert.equal(auditLibrary().retrievable,428);
  assert.equal(L.index.entries.filter(x=>x.category==='structure').length,300);
  assert.equal(L.index.entries.filter(x=>x.category==='capacity').length,48);
  for(const link of L.index.links)assert.ok(map.has(link.from)&&map.has(link.to));

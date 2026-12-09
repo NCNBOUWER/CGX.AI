@@ -16,7 +16,7 @@ test('portable reader opens one section lazily and verifies complete lookup with
  assert.equal(read.resolve('structure:S033').projection.definition.hydration.level,4);
  assert.ok(Object.isFrozen(s.members));
  assert.throws(()=>read.resolve('structure:S300'),/complete bundle first/);
- const r=await read.verifyAll();assert.equal(r.entries,427);assert.equal(r.files,17);assert.equal(r.matchedExpected,true);
+ const r=await read.verifyAll();assert.equal(r.entries,428);assert.equal(r.files,17);assert.equal(r.matchedExpected,true);
  assert.equal(read.resolve('tool:portable-stage-reader').executed,false);
 });
 test('reject wrong trust anchor, bad stage bytes, and manifest names outside the bundle',async()=>{
