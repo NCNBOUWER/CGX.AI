@@ -6,6 +6,7 @@ Start with [index.html](../index.html), the only file at the repository root. It
 | --- | --- |
 | [browser/](../browser/) | Offline workbench, stage reader, library search, intake, and surface map |
 | [tools/](../tools/) | Node command-line entry points |
+| [external-libraries/](../external-libraries/) | Source reviews, bibliography, receipts and non-integrated candidate keys |
 | [definitions/](../definitions/) | Five-Trit catalogues, contracts, and stage definitions |
 | [examples/](../examples/) | Worked inputs, receipts, and templates that are safe to inspect |
 | [training/](../training/) | Five-Trit lessons |

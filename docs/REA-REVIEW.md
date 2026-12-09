@@ -1,5 +1,7 @@
 # REA: bounded design review
 
+Open the [REA welcome page](../external-libraries/rea/index.html) for the retained keys, bibliography, and review bundle.
+
 CGX.AI reviewed the [upstream README](https://github.com/morluto/rea/blob/1230d1202d678f1ced0df44f0cc95104a4d433c4/README.md) and its [MIT licence](https://github.com/morluto/rea/blob/1230d1202d678f1ced0df44f0cc95104a4d433c4/LICENSE) at one exact Git revision. The top-level inventory distinguishes documentation, implementation, bridge, native, and third-party areas. The last four were not ingested. The root licence check is not an assessment of dependencies or external tools.
 
 | What the source describes | CGX.AI decision |
