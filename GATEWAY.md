@@ -2,6 +2,8 @@
 
 ## Public: discover and get the right package
 
+See the [Web2 surface contract](SURFACES.md) for the wider Römer walkthrough and local versus website roles.
+
 Open [gateway.html](gateway.html) from the repository checkout to search the published 48-entry Five-Trit capacity atlas. It presents four routes: use on an existing system, GUIOS, Black Hole, and CGX. The three product cards are held until a verified public release manifest names the exact approved asset, version, digest, distribution rights, and supported system. The live GitHub repo is a reference download, not a substitute for an OS installer, mobile package or system mint.
 
 The [scoped Squarespace block](site/romer-cgx-gateway-block.html) is a staging source for the existing [Römer Industries site](https://romer.industries/). A suggested path is `/cgx-ai`; it is not asserted to exist. The block is read-only HTML and CSS, contains no maintainer form, and links the public repo. No page was created or published, and no hostname or DNS record was changed. Stage only after checking the real page, preserving a backup, and confirming its final URL and download manifest. The installed Squarespace skill does not provide editorial API access by itself.

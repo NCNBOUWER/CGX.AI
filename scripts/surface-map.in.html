@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CGX.AI · Web2 surface map</title>
+<style>:root{color-scheme:dark;background:#102128;color:#edfaf4;font:16px/1.5 system-ui}main{max-width:66rem;margin:auto;padding:1rem}header,section{background:#1a3138;border:1px solid #4b6668;border-radius:.7rem;padding:1rem;margin:.8rem 0}a{color:#a7e8d5}button,input{font:inherit;color:inherit;background:#243e47;border:1px solid #698181;border-radius:.3rem;padding:.3rem .55rem;margin:.25rem}details{margin:.55rem 0}#cgx-download summary{color:#8ee8dc}#game-portal summary,#doom summary{color:#ffbe97}summary{cursor:pointer}small{color:#c5ddda}dt{font-weight:bold}dd{margin-left:0;margin-bottom:.55rem}</style>
+<main><header><a href="gateway.html">Capability gateway</a><h1>Web2 surface map</h1><p>Review the Römer Industries surface contract. These entries describe routes, not published pages, live nodes, installed printers, or grants.</p><label>Filter <input id="filter" type="search" placeholder="DataSpace, LOAD, Psy…"></label></header>
+<section id="routes"></section></main>
+<script id="map" type="application/octet-stream">__MAP__</script><script>
+__CODEC__
+const $=id=>document.getElementById(id);
+const data=FiveTritObject.decode($('map').textContent);
+const make=(tag,label)=>{const e=document.createElement(tag);e.textContent=label;return e};
+const node=(r)=>{
+ const details=make('details','');details.id=r.id;
+ const body=make('dl','');
+ for(const [key,value] of [['Owner',r.owner],['Local authority',r.local],['Web or fallback',r.web],['Status',r.status+(r.proposedPath?' · proposed path '+r.proposedPath:'')]]){
+  body.append(make('dt',key),make('dd',value));
+ }
+ details.append(make('summary',r.label),make('p',r.purpose),body);
+ const edges=data.relations.filter(([a])=>a===r.id);if(edges.length){
+  const list=make('p','Related: ');
+  for(const [,to] of edges){const target=data.groups.flatMap(g=>g.routes).find(x=>x.id===to);const link=make('a',target.label);link.href='#'+to;link.addEventListener('click',()=>{$('filter').value='';render();const t=$(to);if(t)t.open=true;});list.append(link,make('span',' · '));}
+  details.append(list);
+ } return details;
+};
+function render(){
+ const needle=$('filter').value.trim().toLowerCase(),host=$('routes');host.replaceChildren();
+ for(const group of data.groups){
+  const routes=group.routes.filter(r=>[group.title,r.id,r.label,r.owner].some(x=>x.toLowerCase().includes(needle)));
+  if(!routes.length)continue;host.append(make('h2',group.title));for(const r of routes)host.append(node(r));
+ }
+}
+$('filter').addEventListener('input',render);render();
+</script></html>
