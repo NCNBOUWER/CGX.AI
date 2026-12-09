@@ -10,7 +10,7 @@ CGX.AI reviewed the [upstream README](https://github.com/morluto/rea/blob/1230d1
 | Investigate on the operator's machine | Keep CGX.AI intake local and explicit; this review read two Git blobs and ran no upstream programs |
 | Analysis adapters and tooling | Not integrated. The review does not establish authorization, safe execution, or equivalent functionality |
 
-The output is a **design reference**, not a verified interface. It suggests projecting a structured review record, with source evidence kept separate from conclusions. The reference can be held or linked to an existing capability; it cannot qualify for a repository capacity patch. An independently implemented evidence view would need its own declaration and tests.
+The output is a **design reference**, not a verified interface. It suggests projecting a structured review record, with source evidence kept separate from conclusions. The reference can be held or linked to an existing capability; it cannot qualify for a repository capacity patch. The [independent local evidence view](../external-libraries/rea/WORKFLOW.md) has its own bounded contract and replay tests; it does not promote the REA proposal.
 
 Reproduce with a local REA checkout containing the pinned README and LICENSE blobs:
 

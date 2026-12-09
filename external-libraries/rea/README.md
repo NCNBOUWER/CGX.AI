@@ -6,4 +6,6 @@ This is a source-specific analysis of REA's public reporting design. CGX.AI reta
 
 The [unsigned receipt](review-receipt.ft5) verifies the referenced README, licence, and the exact [source-free proposal](review-batch.ft5) by digest. Readback uses the pinned discovery record; replay against the original source checkout is described in the review rationale.
 
+**Available in CGX.AI:** [run and replay the local REA evidence-review view](WORKFLOW.md). It reads the pinned study, not arbitrary files or targets.
+
 **CGX.CCC handoff:** complete package destination recorded; no verified package or release to open.
