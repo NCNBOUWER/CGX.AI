@@ -12,6 +12,8 @@ node offline-workbench.mjs replay address-task.ft5 address-result.ft5 replay.ft5
 node templates.mjs inspect replay.ft5
 ```
 
+[Capacity slices](CAPACITY-SLICE.md) add bounded prerequisite lookup and exact replay for S4, S5 and the local S7 reference store.
+
 The stable [Five-Trit offline profile](definitions/offline-profile.ft5) gives every S stage its existing offline lane and open gate. H1–H4 remain structural views. One bounded H5 reference is implemented: local replay of the S3 address to S11 view composition, with matching handoff hashes. Numeral and unit tools are single-operation H4 references. H6 is explicitly unqualified here: comparing browser and Node host paths using shared code is not independent peer or implementation acceptance. Live handshakes, printing, model hosting, peer exchange, and native mint are not part of the offline kit.
 
 Rebuild the browser workbench with `node scripts/build-offline-workbench.mjs`. The browser and Node share the exact Five-Trit codec and primitives. Follow the [skill guide](SKILLS.md) to extend those capabilities through review rather than installing or running a proposal automatically.
