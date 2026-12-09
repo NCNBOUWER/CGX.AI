@@ -68,16 +68,20 @@ function git(repo,args){
  if(p.error||p.status!==0)throw Error('Cannot read the exact local Git reference; use a recent Git and an already available commit');
  return p.stdout;
 }
-export function importPinned(root,checkout,rev,path){
+export function readPinnedBlob(checkout,rev,path){
  const base=folder(resolve(checkout));
  if(typeof rev!=='string'||!(/^([a-f0-9]{40}|[a-f0-9]{64})$/).test(rev)||
    typeof path!=='string'||path.length>220||!(/^[a-zA-Z0-9_.\/-]+$/).test(path)||
-   path.split('/').some(x=>!x||x==='.'||x==='..'||x.toLowerCase()==='.git')||documentKind(basename(path))===null)throw Error('Use a full commit SHA and a declared interface file path');
+   path.split('/').some(x=>!x||x==='.'||x==='..'||x.toLowerCase()==='.git'))throw Error('Use a full commit SHA and a bounded repository file path');
  if(git(base,['rev-parse','--verify',rev+'^{commit}']).toString('ascii').trim()!==rev)throw Error('A full commit, not a moving reference, is required');
  const mode=git(base,['ls-tree','-z',rev,'--',path]).toString('utf8');
  if(!/^100(?:644|755) blob [a-f0-9]{40,64}\t[^\0]+\0$/.test(mode))throw Error('Pinned descriptor must be a regular Git blob');
  const spec=rev+':'+path;
- const raw=git(base,['cat-file','blob',spec]);if(raw.length>max)throw Error('Interface descriptor too large');
+ const raw=git(base,['cat-file','blob',spec]);if(raw.length>max)throw Error('Pinned source is too large');return raw;
+}
+export function importPinned(root,checkout,rev,path){
+ if(typeof path!=='string'||documentKind(basename(path))===null)throw Error('Use a declared interface file path');
+ const raw=readPinnedBlob(checkout,rev,path);
  const proposal=propose(basename(path),raw),box=initInbox(root),written=output(box,'batch',api.batch([proposal]));
  return {schema:'cgx.inbox.git-review/1',...written,sourceCopied:false,fetched:false,automaticApply:false};
 }
@@ -89,4 +93,15 @@ export function prepareProposalPatch(root,queueBody,proposalId){
  const patch=['diff --git a/'+path+' b/'+path,'new file mode 100644','--- /dev/null','+++ b/'+path,'@@ -0,0 +1 @@','+'+p,'\\ No newline at end of file',''].join('\n');
  const written=output(initInbox(root),'review',patch,'patch');
  return {...written,path,openedPullRequest:false,promoted:false};
+}
+
+export function retainDiscovery(root,receipt,batch){
+ const v=F.decode(receipt),keys=['schema','id','revision','license','scope','sourceCopied','promoted','authority','decision','observedLicense','observedInterface','batchSHA256'];
+ if(!v||typeof v!=='object'||Object.keys(v).some(k=>!keys.includes(k))||v.schema!=='cgx.source-discovery.receipt/1'||v.sourceCopied!==false||v.promoted!==false||v.authority!=='none')throw Error('Unexpected source evidence');
+ if(batch!==null){
+  if(v.decision!=='documented-interface-review-only'||v.batchSHA256!==hash(batch))throw Error('Discovery batch evidence mismatch');
+  api.verifyBatch(batch);
+ }else if(typeof v.decision!=='string'||!v.decision.startsWith('held-'))throw Error('Missing discovery batch');
+ const box=initInbox(root);
+ return {decision:v.decision,receipt:output(box,'source-review',receipt),batch:batch===null?null:output(box,'batch',batch),sourceCopied:false,promoted:false};
 }

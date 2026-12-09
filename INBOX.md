@@ -16,6 +16,8 @@ Use PowerShell's `$HOME/CGX-Inbox` or an explicit local path on Windows. Refresh
 
 ## Import from Git, with no automatic fetch
 
+Use [rights-reviewed discovery](DISCOVERY.md) for registered public sources with exact license and interface evidence.
+
 ```sh
 node inbox.mjs git-import ~/CGX-Inbox /path/to/local/checkout FULL_COMMIT_SHA path/example.capability.json
 ```

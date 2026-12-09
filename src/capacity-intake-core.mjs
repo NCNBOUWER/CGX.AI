@@ -38,6 +38,10 @@ export function makeCapacityIntake(F){
   }else if(kind==='json-schema'){
    if((x.type!=='object'&&!obj(x.properties))||(Object.hasOwn(x,'$schema')&&typeof x.$schema!=='string'))
     throw Error('Expected a declarative object schema');
+  }else if(kind==='schema-test-suite'){
+   if(!Array.isArray(x.tests)||!x.tests.length||x.tests.length>128||
+      !x.tests.every(g=>obj(g)&&(obj(g.schema)||typeof g.schema==='boolean')&&Array.isArray(g.tests)))
+    throw Error('Expected a declarative schema test suite');
   }else throw Error('Unknown description type');
   return F.encode(draft('document','documented-interface',['structured-record'],['typed-result'],['validate-structure']));
  }
