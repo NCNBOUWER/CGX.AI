@@ -1,0 +1,193 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CGX.AI Portable Stage Reader</title>
+<style>:root{color-scheme:dark;font:16px/1.45 system-ui;background:#102128;color:#e5f4f1}main{max-width:64rem;margin:auto;padding:1rem}section{border:1px solid #527174;background:#192d35;border-radius:.8rem;padding:1rem;margin:.8rem 0}input,select,button{font:inherit;color:inherit;background:#23434a;border:1px solid #799b9c;border-radius:.32rem;padding:.45rem;margin:.2rem;max-width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#a9e8d4}ul{list-style:none;padding:0}</style>
+<main><header><h1>Portable Five-Trit reader</h1><p>Open an exported stage bundle without installing CGX.AI. The reader does not connect to a network, run a tool, or grant authority.</p></header>
+<section><h2>Open local files</h2><label>Select extracted FT5 files, including manifest <input id="files" type="file" accept=".ft5" multiple></label><br><label>Expected manifest SHA-256 (optional) <input id="expected" maxlength="64" spellcheck="false"></label><p><button id="verify" disabled>Verify all sections</button><label>Section <select id="section" disabled></select></label><button id="open" disabled>Open section</button></p><p id="status" role="status">No files selected.</p><pre id="section-detail"></pre></section>
+<section><h2>Find an entry</h2><label>Search verified sections <input id="query" type="search" maxlength="160"></label><p id="coverage" role="status"></p><ul id="results"></ul><pre id="item"></pre></section></main>
+<script>
+const FiveTritObject=(()=>{
+ const WIDTH=5,RADIX=243,MAX_WORDS=524288,MAX_DEPTH=48,MAX_COLLECTION=131072;
+ const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+ const tag=Object.freeze({nil:0,no:1,yes:2,integer:3,number:4,text:5,list:6,record:7});
+ function encode(value){
+  const out=[];
+  const emit=n=>{if(!Number.isInteger(n)||n<0||n>=RADIX||out.length>=MAX_WORDS)throw Error('FT5 word bounds');out.push(n.toString(3).padStart(WIDTH,'0'));};
+  function length(n){if(!Number.isInteger(n)||n<0||n>MAX_COLLECTION)throw Error('FT5 length bounds');emit(Math.floor(n/(RADIX*RADIX)));emit(Math.floor(n/RADIX)%RADIX);emit(n%RADIX);}
+  function text(s){const bytes=enc.encode(s);if(dec.decode(bytes)!==s)throw Error('FT5 invalid Unicode');length(bytes.length);for(const b of bytes){emit(Math.floor(b/RADIX));emit(b%RADIX)}}
+  function one(v,depth){
+   if(depth>MAX_DEPTH)throw Error('FT5 depth bounds');
+   if(v===null){emit(tag.nil);return}
+   if(v===false||v===true){emit(v?tag.yes:tag.no);return}
+   if(typeof v==='number'){
+    if(!Number.isFinite(v)||Object.is(v,-0)||(Number.isInteger(v)&&!Number.isSafeInteger(v)))throw Error('FT5 unsupported number');
+    emit(Number.isInteger(v)?tag.integer:tag.number);text(String(v));return;
+   }
+   if(typeof v==='string'){emit(tag.text);text(v);return;}
+   if(Array.isArray(v)){emit(tag.list);length(v.length);for(const x of v)one(x,depth+1);return;}
+   if(typeof v==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(v))){
+     const keys=Object.keys(v).sort();emit(tag.record);length(keys.length);
+     for(const k of keys){text(k);one(v[k],depth+1)}return;
+   }
+   throw Error('FT5 unsupported value');
+  }
+  emit(1);one(value,0);return out.join('');
+ }
+ function decode(stream){
+  if(typeof stream!=='string'||stream.length%WIDTH!==0||stream.length>WIDTH*MAX_WORDS||!/^[012]+$/.test(stream))throw Error('FT5 invalid stream');
+  let at=0;
+  const read=()=>{if(at+WIDTH>stream.length)throw Error('FT5 truncated word');const n=Number.parseInt(stream.slice(at,at+=WIDTH),3);return n;};
+  function length(){const n=read()*RADIX*RADIX+read()*RADIX+read();if(n>MAX_COLLECTION)throw Error('FT5 length bounds');return n;}
+  function text(){const n=length();if(n*WIDTH*2>stream.length-at)throw Error('FT5 truncated text');const bytes=new Uint8Array(n);for(let i=0;i<n;i++){const b=read()*RADIX+read();if(b>255)throw Error('FT5 invalid byte');bytes[i]=b;}return dec.decode(bytes)}
+  function one(depth){
+   if(depth>MAX_DEPTH)throw Error('FT5 depth bounds');
+   const t=read();
+   if(t===tag.nil)return null;if(t===tag.no)return false;if(t===tag.yes)return true;
+   if(t===tag.integer||t===tag.number){
+    const s=text(),n=Number(s);
+    if(!Number.isFinite(n)||String(n)!==s||Object.is(n,-0)||(t===tag.integer?!Number.isSafeInteger(n):Number.isInteger(n)))throw Error('FT5 noncanonical number');
+    return n;
+   }
+   if(t===tag.text)return text();
+   if(t===tag.list){const n=length(),r=[];for(let i=0;i<n;i++)r.push(one(depth+1));return r;}
+   if(t===tag.record){
+     const n=length(),r=Object.create(null);let previous=null;
+     for(let i=0;i<n;i++){const k=text();if(previous!==null&&k<=previous)throw Error('FT5 duplicate or unordered key');r[k]=one(depth+1);previous=k}
+     return r;
+   }
+   throw Error('FT5 unknown tag');
+  }
+  if(read()!==1)throw Error('FT5 unknown schema version');
+  const v=one(0);if(at!==stream.length)throw Error('FT5 trailing words');return v;
+ }
+ return Object.freeze({schema:'cgx.ft5.object/1',encode,decode});
+})();
+
+
+
+function makePortableReader(FT,sha){
+ const names=Object.freeze([...Array.from({length:16},(_,i)=>'S'+i+'.ft5'),'shared.ft5']);
+ const max=2621440;
+ const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+ const text=(x,n)=>typeof x==='string'&&x.length>0&&x.length<=n;
+ const inactive=x=>x?.authority==='none'&&x.execution===false;
+ const isFT5=(body)=>typeof body==='string'&&body.length>=5&&body.length<=max&&/^[012]+$/.test(body);
+ const decode=body=>{if(!isFT5(body))throw Error('Invalid Five-Trit bytes');return FT.decode(body);};
+ const exact=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+ const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){for(const v of Object.values(x))freeze(v);Object.freeze(x);}return x;};
+ function entry(row){
+  if(row?.authority!=='none'||row.executed!==false||!row.item||!text(row.item.key,200)||!text(row.item.label,240)||!text(row.item.state,120)||!text(row.item.category,80)||!Object.hasOwn(row,'definition'))throw Error('Invalid or active catalogue entry');
+  return row.item.key;
+ }
+ async function open(read,expected=null){
+  if(typeof read!=='function'||!(expected===null||hex(expected)))throw Error('Invalid source or expected digest');
+  const raw=await read('manifest.ft5'),manifest=decode(raw),manifestSHA256=await sha(raw);
+  if(manifest.schema!=='cgx.stage.bundle/1'||!inactive(manifest)||manifest.signed!==false||!hex(manifest.librarySHA256)||!hex(manifest.policySHA256)||
+     !Number.isInteger(manifest.hydration)||manifest.hydration<1||manifest.hydration>4||!Array.isArray(manifest.files)||manifest.files.length!==names.length)throw Error('Invalid manifest structure');
+  if(expected!==null&&manifestSHA256!==expected)throw Error('Manifest does not match the supplied digest');
+  const opened=new Map(),located=new Map();
+  for(const [i,n] of names.entries()){
+   const f=manifest.files[i];
+   if(!exact(f,['name','sha256','octets'])||f.name!==n||!hex(f.sha256)||!Number.isSafeInteger(f.octets)||f.octets<5||f.octets>max)throw Error('Invalid file manifest');
+  }
+  async function load(name){
+   const i=names.indexOf(name);if(i<0)throw Error('Unknown bundle section');
+   if(opened.has(name))return opened.get(name);
+   const body=await read(name),stamp=manifest.files[i];
+   if(!isFT5(body)||body.length!==stamp.octets||await sha(body)!==stamp.sha256)throw Error('Stage readback failed: '+name);
+   if(opened.has(name))return opened.get(name);
+   const p=freeze(decode(body)),id=name.slice(0,-4);
+   if(!inactive(p)||!Array.isArray(p.members)||p.members.length>100)throw Error('Invalid stage payload');
+   if(i<16){
+    if(p.schema!=='cgx.stage.package/1'||p.stage!==id||p.hydration!==manifest.hydration||p.librarySHA256!==manifest.librarySHA256||p.policySHA256!==manifest.policySHA256||!Array.isArray(p.requirements)||!Array.isArray(p.pending)||p.requirements.length>50||p.pending.length>50)throw Error('Mixed stage revision or malformed record');
+    for(const v of p.requirements)entry(v);
+   }else if(p.schema!=='cgx.stage.shared/1')throw Error('Invalid shared definitions');
+   const next=new Map();
+   for(const m of p.members){
+    const key=entry(m);
+    if(next.has(key)||located.has(key)||m.item.stage!==(i<16?id:null))throw Error('Duplicate or misplaced catalogue identity');
+    next.set(key,m);
+   }
+   for(const [key,m] of next)located.set(key,{section:name,projection:m});
+   opened.set(name,p);return p;
+  }
+  async function verifyAll(){
+   for(const n of names)await load(n);
+   return {schema:'cgx.portable-readback/1',files:opened.size,entries:located.size,hydration:manifest.hydration,manifestSHA256,matchedExpected:expected!==null,signed:false,authority:'none',executed:false};
+  }
+  function search(query){
+   if(typeof query!=='string'||query.length>160)throw Error('Query bounds');
+   const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+   return {verifiedSections:opened.size,totalSections:names.length,entries:[...located.values()].filter(x=>{
+    const d=x.projection.item,s=[d.key,d.label,d.category,d.stage??'',d.state].join(' ').toLowerCase();
+    return terms.every(t=>s.includes(t));
+   }).map(x=>({...x.projection.item,section:x.section}))};
+  }
+  function resolve(key){
+   const hit=located.get(key);
+   if(!hit)throw Error(opened.size<names.length?'Entry not found in loaded sections; verify the complete bundle first':'Unknown entry');
+   return {...hit,authority:'none',executed:false};
+  }
+  return {load,verifyAll,search,resolve,names:[...names],hydration:manifest.hydration,manifestSHA256,matchedExpected:expected!==null};
+ }
+ return Object.freeze({open,names});
+}
+
+const $=id=>document.getElementById(id), alphabet=makePortableReader(FiveTritObject,async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join(''));
+const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
+for(const n of alphabet.names){const e=add('option',n);e.value=n;$('section').append(e);}
+let source=null,selection=new Map(),busy=false,epoch=0;
+const status=x=>{$('status').textContent=x};
+function paint(){
+ $('results').replaceChildren();
+ if(!source){$('coverage').textContent='No verified sections.';return;}
+ const found=source.search($('query').value);
+ $('coverage').textContent=found.entries.length+' matches in '+found.verifiedSections+'/'+found.totalSections+' verified sections. Showing up to 50.';
+ for(const row of found.entries.slice(0,50)){
+  const button=add('button',row.key+' · '+row.label+' · '+row.state),li=add('li','');
+  button.addEventListener('click',()=>{$('item').textContent=JSON.stringify(source.resolve(row.key),null,2);});
+  li.append(button);$('results').append(li);
+ }
+}
+function clear(){source=null;$('item').textContent='';$('section-detail').textContent='';paint();}
+function enable(){
+ const valid=selection.has('manifest.ft5')&&!busy;
+ for(const id of ['verify','open','section'])$(id).disabled=!valid;
+}
+$('files').addEventListener('change',e=>{
+ ++epoch;selection=new Map();clear();
+ try{
+  const keep=new Set([...alphabet.names,'manifest.ft5']);
+  for(const f of e.target.files)if(keep.has(f.name)){
+   if(selection.has(f.name)||f.size>2621440)throw Error('Repeated or oversized section: '+f.name);
+   selection.set(f.name,f);
+  }
+  status(selection.has('manifest.ft5')?selection.size+' bundle files selected. Verify all or open one section.':'Select the manifest and at least one stage file.');
+ }catch(err){selection=new Map();status(err.message);}
+ enable();
+});
+$('expected').addEventListener('input',()=>{++epoch;clear();status('Expected digest changed. Verify the files again.');enable();});
+async function run(full){
+ if(busy)return;
+ const seq=epoch;busy=true;enable();
+ try{
+  if(!globalThis.crypto?.subtle)throw Error('Use a browser that supports local SHA-256.');
+  if(!source){
+   const map=selection;
+   const reader=await alphabet.open(name=>{const f=map.get(name);if(!f)throw Error('Missing selected file: '+name);return f.text();},$('expected').value.trim().toLowerCase()||null);
+   if(seq!==epoch)return;source=reader;
+  }
+  if(full){
+   const r=await source.verifyAll();
+   if(seq!==epoch)return;
+   status('Verified '+r.entries+' catalogue entries in '+r.files+' sections. '+(r.matchedExpected?'Matches the supplied manifest digest.':'Matches the supplied bundle manifest; unsigned.'));
+  }else{
+   const p=await source.load($('section').value);
+   if(seq!==epoch)return;
+   $('section-detail').textContent=JSON.stringify({stage:p.stage??'shared',requires:(p.requirements??[]).map(x=>x.item),openGates:p.pending??[]},null,2);
+   status('Section matches the supplied manifest; unsigned.');
+  }
+  paint();
+ }catch(e){if(seq===epoch){status(e.message);paint();}}
+ finally {busy=false;enable();}
+}
+$('verify').addEventListener('click',()=>run(true));$('open').addEventListener('click',()=>run(false));$('query').addEventListener('input',paint);
+</script></html>

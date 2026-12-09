@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import {webcrypto,createHash} from 'node:crypto';
+import {FiveTritObject as F} from '../src/reference.mjs';
+import {buildBundle} from '../src/stage-export.mjs';
+import {makePortableReader} from '../src/portable-reader-core.mjs';
+const sha=s=>createHash('sha256').update(s,'ascii').digest('hex');
+const api=makePortableReader(F,sha);
+test('portable reader opens one section lazily and verifies complete lookup without executing',async()=>{
+ const bundle=buildBundle(4),calls=[];
+ const read=await api.open(name=>{calls.push(name);return bundle.get(name);},sha(bundle.get('manifest.ft5')));
+ const s=await read.load('S1.ft5');assert.deepEqual(calls,['manifest.ft5','S1.ft5']);
+ assert.equal(read.search('S033').verifiedSections,1);
+ assert.equal(read.resolve('structure:S033').projection.definition.hydration.level,4);
+ assert.ok(Object.isFrozen(s.members));
+ assert.throws(()=>read.resolve('structure:S300'),/complete bundle first/);
+ const r=await read.verifyAll();assert.equal(r.entries,405);assert.equal(r.files,17);assert.equal(r.matchedExpected,true);
+ assert.equal(read.resolve('tool:portable-stage-reader').executed,false);
+});
+test('reject wrong trust anchor, bad stage bytes, and manifest names outside the bundle',async()=>{
+ const b=buildBundle(1);
+ await assert.rejects(api.open(n=>b.get(n),'0'.repeat(64)),/supplied digest/);
+ const reader=await api.open(n=>b.get(n));
+ const original=b.get('S0.ft5');
+ b.set('S0.ft5',original.slice(0,-1)+(original.endsWith('0')?'1':'0'));
+ await assert.rejects(reader.load('S0.ft5'),/readback failed/);
+ await assert.rejects(reader.load('../secret'),/Unknown bundle section/);
+});
+test('standalone viewer reads selected files and displays honest partial coverage',async()=>{
+ const b=buildBundle(1), html=readFileSync(new URL('../stage-viewer.html',import.meta.url),'utf8');
+ const nodes=new Map(),make=()=>({value:'',children:[],handlers:{},append(x){this.children.push(x);},replaceChildren(){this.children=[];},addEventListener(k,f){this.handlers[k]=f;}});
+ const doc={getElementById(k){if(!nodes.has(k))nodes.set(k,make());return nodes.get(k);},createElement:make}, get=doc.getElementById;
+ vm.runInNewContext(html.match(/<script>\n([\s\S]*?)<\/script>/)[1],{document:doc,TextEncoder,TextDecoder,crypto:webcrypto,Uint8Array});
+ const files=['manifest.ft5','S0.ft5'].map(name=>({name,size:b.get(name).length,text:async()=>b.get(name)}));
+ get('files').handlers.change({target:{files}});
+ get('section').value='S0.ft5';await get('open').handlers.click();
+ assert.match(get('coverage').textContent,/1\/17 verified sections/);
+ assert.match(get('section-detail').textContent,/openGates/);
+});

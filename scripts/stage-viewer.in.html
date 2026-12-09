@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CGX.AI Portable Stage Reader</title>
+<style>:root{color-scheme:dark;font:16px/1.45 system-ui;background:#102128;color:#e5f4f1}main{max-width:64rem;margin:auto;padding:1rem}section{border:1px solid #527174;background:#192d35;border-radius:.8rem;padding:1rem;margin:.8rem 0}input,select,button{font:inherit;color:inherit;background:#23434a;border:1px solid #799b9c;border-radius:.32rem;padding:.45rem;margin:.2rem;max-width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#a9e8d4}ul{list-style:none;padding:0}</style>
+<main><header><h1>Portable Five-Trit reader</h1><p>Open an exported stage bundle without installing CGX.AI. The reader does not connect to a network, run a tool, or grant authority.</p></header>
+<section><h2>Open local files</h2><label>Select extracted FT5 files, including manifest <input id="files" type="file" accept=".ft5" multiple></label><br><label>Expected manifest SHA-256 (optional) <input id="expected" maxlength="64" spellcheck="false"></label><p><button id="verify" disabled>Verify all sections</button><label>Section <select id="section" disabled></select></label><button id="open" disabled>Open section</button></p><p id="status" role="status">No files selected.</p><pre id="section-detail"></pre></section>
+<section><h2>Find an entry</h2><label>Search verified sections <input id="query" type="search" maxlength="160"></label><p id="coverage" role="status"></p><ul id="results"></ul><pre id="item"></pre></section></main>
+<script>
+__PORTABLE_MODULE__
+const $=id=>document.getElementById(id), alphabet=makePortableReader(FiveTritObject,async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join(''));
+const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
+for(const n of alphabet.names){const e=add('option',n);e.value=n;$('section').append(e);}
+let source=null,selection=new Map(),busy=false,epoch=0;
+const status=x=>{$('status').textContent=x};
+function paint(){
+ $('results').replaceChildren();
+ if(!source){$('coverage').textContent='No verified sections.';return;}
+ const found=source.search($('query').value);
+ $('coverage').textContent=found.entries.length+' matches in '+found.verifiedSections+'/'+found.totalSections+' verified sections. Showing up to 50.';
+ for(const row of found.entries.slice(0,50)){
+  const button=add('button',row.key+' · '+row.label+' · '+row.state),li=add('li','');
+  button.addEventListener('click',()=>{$('item').textContent=JSON.stringify(source.resolve(row.key),null,2);});
+  li.append(button);$('results').append(li);
+ }
+}
+function clear(){source=null;$('item').textContent='';$('section-detail').textContent='';paint();}
+function enable(){
+ const valid=selection.has('manifest.ft5')&&!busy;
+ for(const id of ['verify','open','section'])$(id).disabled=!valid;
+}
+$('files').addEventListener('change',e=>{
+ ++epoch;selection=new Map();clear();
+ try{
+  const keep=new Set([...alphabet.names,'manifest.ft5']);
+  for(const f of e.target.files)if(keep.has(f.name)){
+   if(selection.has(f.name)||f.size>2621440)throw Error('Repeated or oversized section: '+f.name);
+   selection.set(f.name,f);
+  }
+  status(selection.has('manifest.ft5')?selection.size+' bundle files selected. Verify all or open one section.':'Select the manifest and at least one stage file.');
+ }catch(err){selection=new Map();status(err.message);}
+ enable();
+});
+$('expected').addEventListener('input',()=>{++epoch;clear();status('Expected digest changed. Verify the files again.');enable();});
+async function run(full){
+ if(busy)return;
+ const seq=epoch;busy=true;enable();
+ try{
+  if(!globalThis.crypto?.subtle)throw Error('Use a browser that supports local SHA-256.');
+  if(!source){
+   const map=selection;
+   const reader=await alphabet.open(name=>{const f=map.get(name);if(!f)throw Error('Missing selected file: '+name);return f.text();},$('expected').value.trim().toLowerCase()||null);
+   if(seq!==epoch)return;source=reader;
+  }
+  if(full){
+   const r=await source.verifyAll();
+   if(seq!==epoch)return;
+   status('Verified '+r.entries+' catalogue entries in '+r.files+' sections. '+(r.matchedExpected?'Matches the supplied manifest digest.':'Matches the supplied bundle manifest; unsigned.'));
+  }else{
+   const p=await source.load($('section').value);
+   if(seq!==epoch)return;
+   $('section-detail').textContent=JSON.stringify({stage:p.stage??'shared',requires:(p.requirements??[]).map(x=>x.item),openGates:p.pending??[]},null,2);
+   status('Section matches the supplied manifest; unsigned.');
+  }
+  paint();
+ }catch(e){if(seq===epoch){status(e.message);paint();}}
+ finally {busy=false;enable();}
+}
+$('verify').addEventListener('click',()=>run(true));$('open').addEventListener('click',()=>run(false));$('query').addEventListener('input',paint);
+</script></html>

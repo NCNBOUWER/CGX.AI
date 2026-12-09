@@ -1,6 +1,6 @@
 # Export S0–S15 with their operating requirements
 
-The whole untailored baseline can travel as 16 stage files, one shared-definition file and a manifest. A single stage can also travel on its own. Every stage includes all its indexed members, its named requirements and which steps still need qualification. Shared units appear once in the shared package; stage-specific requirements can reference or include the applicable definition. This is a portable definition and review set, not an installer.
+Use the [standalone browser reader](PORTABLE.md) to open and search exports offline. The whole untailored baseline can travel as 16 stage files, one shared-definition file and a manifest. A single stage can also travel on its own. Every stage includes all its indexed members, its named requirements and which steps still need qualification. Shared units appear once in the shared package; stage-specific requirements can reference or include the applicable definition. This is a portable definition and review set, not an installer.
 
 ```sh
 node stage-export.mjs stage S10 4 S10-H4.ft5
