@@ -13,6 +13,8 @@ node templates.mjs inspect blank.ft5
 
 Open the generated FT5 in the capability browser's language section for another read-only view.
 
+The [skill registry](SKILLS.md) maps each template kind to a typed reference skill contract, including explicit unbound cases.
+
 ## Build upward, downward, and across
 
 - **Downward / containment:** start with a single S0 product at the empty path. Put sparse components in slots 1–173. Each descendant's immediate parent must exist and accept its kind.

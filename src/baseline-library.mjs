@@ -3,6 +3,7 @@ import {FiveTritObject as F,sha256} from './reference.mjs';
 import {fullIndex,hydrateSeries,raphaelAtlas,units} from './full-series.mjs';
 import {capacityAtlas} from './capacities.mjs';
 import {catalog} from './templates/catalog.mjs';
+import {readSkills} from './skill-contracts.mjs';
 const profilePath=new URL('../definitions/baseline-profiles.ft5',import.meta.url);
 const profileBytes=()=>readFileSync(profilePath,'utf8');
 const profile=()=>F.decode(profileBytes());
@@ -26,6 +27,8 @@ export function buildLibrary(){
  const templates=catalog();
  for(const t of templates.templates)
   add('template:'+t.kind,'template',t.kind,t.stage,t.state,()=>t);
+ const skills=readSkills();
+ for(const skill of skills.skills)add('skill:'+skill.id,'skill',skill.label,skill.stage,skill.status,()=>skill);
  const u=units();
  for(const item of u.records) add('unit:'+item.id,'unit',item.name,null,'definition',()=>item);
  const operators=raphaelAtlas().operators;
@@ -43,7 +46,7 @@ export function buildLibrary(){
  for(const x of base.links)if(!rec.has(x.from)||!rec.has(x.to))throw Error('Broken baseline relation');
  const entries=[...rec.values()].sort((x,y)=>cmp(x.key,y.key));
  const index={schema:'cgx.baseline.index/1',owners:base.owners,links:base.links,
-  basis:{structures:sha256(Buffer.from(main)),capacity:sha256(Buffer.from(F.encode(cap))),templates:sha256(Buffer.from(F.encode(templates))),units:sha256(Buffer.from(F.encode(u))),operators:sha256(Buffer.from(F.encode(operators))),profiles:sha256(Buffer.from(profileBytes()))},
+  basis:{skills:sha256(Buffer.from(F.encode(skills))),structures:sha256(Buffer.from(main)),capacity:sha256(Buffer.from(F.encode(cap))),templates:sha256(Buffer.from(F.encode(templates))),units:sha256(Buffer.from(F.encode(u))),operators:sha256(Buffer.from(F.encode(operators))),profiles:sha256(Buffer.from(profileBytes()))},
   entries,authority:'none'};
  return {index,open(key,h){
   if(!rec.has(key))throw Error('Unknown baseline key');
