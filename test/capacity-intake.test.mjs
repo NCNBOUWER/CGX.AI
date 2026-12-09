@@ -29,7 +29,7 @@ function fakeDOM(){
 }
 test('actual maintainer drop handler never reads an undocumented model',async()=>{
  const doc=fakeDOM();
- const html=readFileSync(new URL('../maintainer-intake.html',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../browser/maintainer-intake.html',import.meta.url),'utf8');
  vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],{document:doc,TextEncoder,TextDecoder});
  const files=[{name:'private.gguf',size:10,text:()=>{assert.fail('Opaque file was read');}},
   {name:'example.capability.json',size:100,text:async()=>JSON.stringify({schema:'cgx.capacity-declaration/1',kind:'agent-model',inputs:['text'],outputs:['typed-result'],secrets:'private'})}];
@@ -39,7 +39,7 @@ test('actual maintainer drop handler never reads an undocumented model',async()=
  assert.ok(!JSON.stringify(p).includes('private'));
 });
 test('public search returns real capacity entries and embeds no maintenance controls',()=>{
- const doc=fakeDOM(),html=readFileSync(new URL('../gateway.html',import.meta.url),'utf8');
+ const doc=fakeDOM(),html=readFileSync(new URL('../browser/gateway.html',import.meta.url),'utf8');
  doc.getElementById('atlas').textContent=html.match(/id="atlas" type="application\/octet-stream">([012]+)</)[1];
  vm.runInNewContext(html.match(/<script>\n([\s\S]*?)<\/script>/)[1],{document:doc,TextEncoder,TextDecoder});
  doc.getElementById('query').value='elapsed-time';doc.getElementById('query').handlers.input();

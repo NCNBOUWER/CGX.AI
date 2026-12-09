@@ -38,7 +38,7 @@ export function buildLibrary(){
   add(item.key,'profile',item.label,item.stage,'contract-only',()=>item);
  }
  for(const tool of base.tools){
-  if(!['local','local-review','local-fixture'].includes(tool.state)||!(/^[a-z][a-z0-9-]*\.mjs$/).test(tool.entry))throw Error('Unexpected tool binding');
+  if(!['local','local-review','local-fixture'].includes(tool.state)||!(/^tools\/[a-z][a-z0-9-]*\.mjs$/).test(tool.entry))throw Error('Unexpected tool binding');
   const url=new URL('../'+tool.entry,import.meta.url);
   readFileSync(url,{encoding:'utf8'});
   add(tool.key,'tool',tool.label,tool.stage,tool.state,()=>tool);

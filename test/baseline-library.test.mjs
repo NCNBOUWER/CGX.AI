@@ -23,7 +23,7 @@ test('index verifies exact canonical Five-Trit without granting execution',()=>{
  assert.equal(verifyLibrary(F.encode(a)),false);
 });
 test('existing gateway imports an exported baseline and searches it without running a tool',async()=>{
- const src=readFileSync(new URL('../gateway.html',import.meta.url),'utf8');
+ const src=readFileSync(new URL('../browser/gateway.html',import.meta.url),'utf8');
  const known=src.match(/id="atlas" type="application\/octet-stream">([012]+)</)[1];
  const map=new Map();
  const node=()=>({value:'',children:[],handlers:{},append(x){this.children.push(x)},replaceChildren(){this.children=[]},addEventListener(k,f){this.handlers[k]=f;}});

@@ -6,4 +6,4 @@ const shared=r('../src/portable-primitives.mjs').replaceAll('export ','');
 const work=r('../src/offline-workbench.mjs').replaceAll('export ','');
 const html=r('./offline-workbench.in.html').replace('__PROFILE__',()=>r('../definitions/offline-profile.ft5'))
  .replace('__UNITS__',()=>r('../definitions/units.ft5')).replace('__WORKBENCH__',()=>[ft,shared,work].join('\n'));
-write(p('../offline.html'),html);
+write(p('../browser/offline.html'),html);

@@ -25,7 +25,7 @@ test('an invented live admission, injected scheme, or unknown relationship is no
  assert.throws(()=>inspectSurface('unlisted','web'));
 });
 test('offline browser renders the typed payload and filters to the operational portfolio',()=>{
- const html=readFileSync(new URL('../surface-map.html',import.meta.url),'utf8'), m=html.match(/id="map" type="application\/octet-stream">([012]+)</)[1];
+ const html=readFileSync(new URL('../browser/surface-map.html',import.meta.url),'utf8'), m=html.match(/id="map" type="application\/octet-stream">([012]+)</)[1];
  assert.equal(m,loadSurfaceAsset());
  const nodes=new Map();
  const make=()=>({value:'',children:[],listeners:{},append(...a){this.children.push(...a);},replaceChildren(){this.children=[];},addEventListener(k,f){this.listeners[k]=f;}});

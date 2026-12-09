@@ -50,7 +50,7 @@ test('public CLI preserves a file and refuses overwrite',()=>{
   const input=join(root,'input'), door=join(root,'packed'), output=join(root,'output');
   const bytes=Buffer.of(0,255,13,10,1);
   writeFileSync(input,bytes);
-  const invoke=(...args)=>spawnSync(process.execPath,['cgx.mjs',...args],{encoding:'utf8'});
+  const invoke=(...args)=>spawnSync(process.execPath,['tools/cgx.mjs',...args],{encoding:'utf8'});
   assert.equal(invoke('convert','binary','five-trit','10001').stdout.trim(),'00122');
   assert.equal(invoke('pack',input,door).status,0);
   assert.equal(invoke('unpack',door,output).status,0);

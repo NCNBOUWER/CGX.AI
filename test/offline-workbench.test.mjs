@@ -24,7 +24,7 @@ test('offline reference tools operate on typed inputs; H5 is scoped to local cro
  await assert.rejects(api.run(task('execute',{})),/Unknown/);
 });
 test('standalone browser control produces identical output with no network APIs',async()=>{
- const html=readFileSync(new URL('../offline.html',import.meta.url),'utf8'), nodes=new Map();
+ const html=readFileSync(new URL('../browser/offline.html',import.meta.url),'utf8'), nodes=new Map();
  const n=()=>({value:'',children:[],handlers:{},append(x){this.children.push(x);},addEventListener(k,f){this.handlers[k]=f;}});
  const doc={createElement:n,getElementById(id){if(!nodes.has(id))nodes.set(id,n());return nodes.get(id);}},g=doc.getElementById;
  g('profile').textContent=read('offline-profile');g('units').textContent=read('units');g('action').value='address-view';

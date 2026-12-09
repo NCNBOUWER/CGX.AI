@@ -25,7 +25,7 @@ test('an unresolved reference stays inert and an invented mint is rejected even 
  await assert.rejects(frontier.file(new Uint8Array(frontier.maxSource+1),'large'),/limit/);
 });
 test('standalone browser drop produces candidate bytes the Node reader can restore',async()=>{
- const html=readFileSync(new URL('../front-door.html',import.meta.url),'utf8'), js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+ const html=readFileSync(new URL('../browser/front-door.html',import.meta.url),'utf8'), js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
  const nodes=new Map(),make=()=>({handlers:{},addEventListener(k,f){this.handlers[k]=f;},click(){}});
  const doc={getElementById(id){if(!nodes.has(id))nodes.set(id,make());return nodes.get(id)},createElement:make};
  let saved;class LocalURL extends URL{static createObjectURL(blob){saved=blob;return 'blob:local';}static revokeObjectURL(){}}

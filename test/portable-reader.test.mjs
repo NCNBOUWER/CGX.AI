@@ -29,7 +29,7 @@ test('reject wrong trust anchor, bad stage bytes, and manifest names outside the
  await assert.rejects(reader.load('../secret'),/Unknown bundle section/);
 });
 test('standalone viewer reads selected files and displays honest partial coverage',async()=>{
- const b=buildBundle(1), html=readFileSync(new URL('../stage-viewer.html',import.meta.url),'utf8');
+ const b=buildBundle(1), html=readFileSync(new URL('../browser/stage-viewer.html',import.meta.url),'utf8');
  const nodes=new Map(),make=()=>({value:'',children:[],handlers:{},append(x){this.children.push(x);},replaceChildren(){this.children=[];},addEventListener(k,f){this.handlers[k]=f;}});
  const doc={getElementById(k){if(!nodes.has(k))nodes.set(k,make());return nodes.get(k);},createElement:make}, get=doc.getElementById;
  vm.runInNewContext(html.match(/<script>\n([\s\S]*?)<\/script>/)[1],{document:doc,TextEncoder,TextDecoder,crypto:webcrypto,Uint8Array});
