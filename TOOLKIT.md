@@ -1,0 +1,12 @@
+# CGX.AI capability layer 0.2
+
+The library is the conversion and interoperability layer, not the CGX end-user manual. CCC remains separate. Start from data and computational contracts rather than inheriting an application, vendor SDK, or permission model. Conventional hosts run the reference code; CGX exchange records are encoded in Five-Trit.
+
+- **Bottom-up:** inert Binary Door preserves exact source bytes. Intake adds a typed receipt linking the original and packed hashes. Reassembly verifies both. JSON and legacy representations use separately defined converters; there is no claim every legacy format is convertible.
+- **Side-to-side:** clock samples carry clock and epoch identity. The stopwatch consumes the same samples and compares monotonic readings; it never reconstructs a wall timestamp from an elapsed duration. The skill and plugin entries refer to these same functions rather than vendoring them.
+- **Top-down:** a human or AI can resolve by capability ID or nested facet path, then inspect required contracts and hydration. This is a programmatic/CLI interface, not a graphical surface.
+- **Inside the system:** identities are references, not keys or credentials. Tasks are descriptions with no granted authority. Plugin and skill records are inert descriptors, not installed extensions. Identity issuance, task admission, distributed execution and native mint remain distinct gates.
+- **Topology:** each segment is a 1-based slot 1–173 shown as a Five-Trit word under the facet namespace. Hydration uses a separate schema: H0 descriptor, H1 byte/typed inspection, H2 bounded reference computation, H3 replay. A tag describes what this reference exposes, not permission to hydrate, and does not override access policy. T174 remains outside the path.
+- **Atlas:** `node toolkit.mjs atlas atlas.ft5`, `node toolkit.mjs training training.ft5`, or `node toolkit.mjs describe cgx:toolkit:stopwatch`. The tested catalog and two runnable training vectors are a starter atlas, not a complete geometric evaluator or S0–S15 register. Mapping the rest requires exact existing sources, contracts and verification for each capability. Do not declare a toolkit complete because slots are populated.
+
+To ingest and restore a file: `node toolkit.mjs intake INPUT NEW_DOOR NEW_RECEIPT` then `node toolkit.mjs reassemble DOOR RECEIPT NEW_OUTPUT`. Existing files are not overwritten. If the second intake output fails, the first may already exist; a door without its receipt is not a completed intake.

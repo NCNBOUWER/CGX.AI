@@ -1,0 +1,9 @@
+# Public integration sequence
+
+1. **Foundation (implemented):** binary octets → unsigned ternary → Five-Trit words → versioned typed values. Wrap and unwrap exact bytes independently of semantic conversion. Verify the conformance tests before translating user data.
+2. **Qualified vocabulary and geometry:** port tested address and selector rules with namespace and version. Keep typed body tags separate from geometry slots. T173 addresses and T174 review/variant markers belong to their own contracts. The older unqualified control registry must not be silently adopted.
+3. **LightSpeed and legacy systems:** preserve each old repo and byte hash until a migration manifest names the exact source revision/path, target schema, permission to publish, and matching test. Copy only reviewed interfaces and fixtures. No wholesale mirror of legacy trees, secrets, private objects, original workbooks, node data, or operational settings.
+4. **Space and skill contracts:** map S0–S15 from the authoritative register; each row needs a source, stable facet identity, schemas, execution or view role, and acceptance test. Keep original bytes in FileSpace, append verified state and receipts in DataSpace, and present through UniSpace. LOAD resolves declared capabilities; representation is not runtime authority.
+5. **Testnet:** BouwerBase produces one authorized result; a separately implemented cloud node checks it; a separately enrolled phone independently verifies the pinned result. Gate progression on signed receipts, a verified identity and rejection of revoked access. Local codec tests do not constitute node enrollment or native mint.
+
+The public interface exposes inert conversion and inspection only. Existing approved systems remain responsible for execution. The separate CGX repository is reserved for the final build and manual.
