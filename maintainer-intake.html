@@ -1,0 +1,145 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CGX.AI Maintainer Intake</title>
+<style>:root{color-scheme:dark;font:16px system-ui;background:#101f25;color:#e8f8ef}main{max-width:58rem;margin:auto;padding:1.2rem}section{padding:1.1rem;margin:1rem 0;border:1px solid #42635f;border-radius:.6rem;background:#182e33}#drop{border-style:dashed}button,input{font:inherit;padding:.5rem;color:inherit;background:#25454a;border:1px solid #749392;border-radius:.35rem}a{color:#ace5d0}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<main><p><a href="gateway.html">Public gateway</a> · <a href="front-door.html">Byte-preserving Frontier</a></p><h1>Maintain the capacity library</h1><p>Prepare a review batch of reusable interface sketches. Local only. Source files, weights, paths, metadata, names, and topology are never exported.</p>
+<section id="drop"><h2>Drop files or declarations</h2><p>Any file gets a type hint only. An explicit <code>.capability.json</code> declaration can supply standard input, output and function categories. Source content and executable data are not inspected.</p><label>Choose files <input id="files" type="file" multiple></label></section>
+<section><h2>Review the proposed additions</h2><p id="status" role="status">No proposals.</p><pre id="preview"></pre><button id="export" disabled>Download Five-Trit review batch</button> <button id="clear">Clear</button></section></main>
+<script>
+const FiveTritObject=(()=>{
+ const WIDTH=5,RADIX=243,MAX_WORDS=524288,MAX_DEPTH=48,MAX_COLLECTION=131072;
+ const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+ const tag=Object.freeze({nil:0,no:1,yes:2,integer:3,number:4,text:5,list:6,record:7});
+ function encode(value){
+  const out=[];
+  const emit=n=>{if(!Number.isInteger(n)||n<0||n>=RADIX||out.length>=MAX_WORDS)throw Error('FT5 word bounds');out.push(n.toString(3).padStart(WIDTH,'0'));};
+  function length(n){if(!Number.isInteger(n)||n<0||n>MAX_COLLECTION)throw Error('FT5 length bounds');emit(Math.floor(n/(RADIX*RADIX)));emit(Math.floor(n/RADIX)%RADIX);emit(n%RADIX);}
+  function text(s){const bytes=enc.encode(s);if(dec.decode(bytes)!==s)throw Error('FT5 invalid Unicode');length(bytes.length);for(const b of bytes){emit(Math.floor(b/RADIX));emit(b%RADIX)}}
+  function one(v,depth){
+   if(depth>MAX_DEPTH)throw Error('FT5 depth bounds');
+   if(v===null){emit(tag.nil);return}
+   if(v===false||v===true){emit(v?tag.yes:tag.no);return}
+   if(typeof v==='number'){
+    if(!Number.isFinite(v)||Object.is(v,-0)||(Number.isInteger(v)&&!Number.isSafeInteger(v)))throw Error('FT5 unsupported number');
+    emit(Number.isInteger(v)?tag.integer:tag.number);text(String(v));return;
+   }
+   if(typeof v==='string'){emit(tag.text);text(v);return;}
+   if(Array.isArray(v)){emit(tag.list);length(v.length);for(const x of v)one(x,depth+1);return;}
+   if(typeof v==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(v))){
+     const keys=Object.keys(v).sort();emit(tag.record);length(keys.length);
+     for(const k of keys){text(k);one(v[k],depth+1)}return;
+   }
+   throw Error('FT5 unsupported value');
+  }
+  emit(1);one(value,0);return out.join('');
+ }
+ function decode(stream){
+  if(typeof stream!=='string'||stream.length%WIDTH!==0||stream.length>WIDTH*MAX_WORDS||!/^[012]+$/.test(stream))throw Error('FT5 invalid stream');
+  let at=0;
+  const read=()=>{if(at+WIDTH>stream.length)throw Error('FT5 truncated word');const n=Number.parseInt(stream.slice(at,at+=WIDTH),3);return n;};
+  function length(){const n=read()*RADIX*RADIX+read()*RADIX+read();if(n>MAX_COLLECTION)throw Error('FT5 length bounds');return n;}
+  function text(){const n=length();if(n*WIDTH*2>stream.length-at)throw Error('FT5 truncated text');const bytes=new Uint8Array(n);for(let i=0;i<n;i++){const b=read()*RADIX+read();if(b>255)throw Error('FT5 invalid byte');bytes[i]=b;}return dec.decode(bytes)}
+  function one(depth){
+   if(depth>MAX_DEPTH)throw Error('FT5 depth bounds');
+   const t=read();
+   if(t===tag.nil)return null;if(t===tag.no)return false;if(t===tag.yes)return true;
+   if(t===tag.integer||t===tag.number){
+    const s=text(),n=Number(s);
+    if(!Number.isFinite(n)||String(n)!==s||Object.is(n,-0)||(t===tag.integer?!Number.isSafeInteger(n):Number.isInteger(n)))throw Error('FT5 noncanonical number');
+    return n;
+   }
+   if(t===tag.text)return text();
+   if(t===tag.list){const n=length(),r=[];for(let i=0;i<n;i++)r.push(one(depth+1));return r;}
+   if(t===tag.record){
+     const n=length(),r=Object.create(null);let previous=null;
+     for(let i=0;i<n;i++){const k=text();if(previous!==null&&k<=previous)throw Error('FT5 duplicate or unordered key');r[k]=one(depth+1);previous=k}
+     return r;
+   }
+   throw Error('FT5 unknown tag');
+  }
+  if(read()!==1)throw Error('FT5 unknown schema version');
+  const v=one(0);if(at!==stream.length)throw Error('FT5 trailing words');return v;
+ }
+ return Object.freeze({schema:'cgx.ft5.object/1',encode,decode});
+})();
+
+
+
+function makeCapacityIntake(F){
+ const fixedTypes=['document','archive','cgx','skill','agent-model','opaque'];
+ const declaredKinds=['document','skill','agent-model'];
+ const knownPorts=['bytes','text','structured-record','typed-result','geometry-reference'];
+ const knownFunctions=['read-document','parse-record','project-view','convert-representation','infer-result','compose-workflow','validate-structure'];
+ const tag='cgx.capacity-proposal/1';
+ const sorted=(xs,sv)=>[...new Set(xs.filter(x=>typeof x==='string'&&sv.includes(x)))].sort();
+ function filenameHint(label){
+  const n=String(label??'').toLowerCase().slice(-128);
+  if(n.endsWith('.skill.md')||n.endsWith('.skill.json'))return 'skill';
+  if(/\.(safetensors|gguf|onnx|pt|pkl)$/.test(n)||n.endsWith('.model.json'))return 'agent-model';
+  if(n.endsWith('.cgx'))return 'cgx';
+  if(/\.(zip|tar|gz)$/.test(n))return 'archive';
+  if(/\.(txt|md|pdf|docx|html|json|csv)$/.test(n))return 'document';
+  return 'opaque';
+ }
+ function draft(kind,profile='format-hint',input=[],output=[],functions=[]){
+  if(!fixedTypes.includes(kind)||!['format-hint','declared-interface'].includes(profile)||(profile==='declared-interface'&&!declaredKinds.includes(kind)))throw Error('Unknown proposal class');
+  if(![input,output,functions].every(a=>Array.isArray(a)&&a.length<=24))throw Error('Interface bounds');
+  if(profile==='format-hint'&&(input.length||output.length||functions.length))throw Error('A file hint cannot declare capabilities');
+  return {schema:tag,kind,profile,interface:{inputs:sorted(input,knownPorts),outputs:sorted(output,knownPorts),functions:sorted(functions,knownFunctions)},status:'review-required',execution:false,sourceAttached:false};
+ }
+ function fromHint(label){return F.encode(draft(filenameHint(label)));}
+ function fromDeclaration(text){
+  if(typeof text!=='string'||new TextEncoder().encode(text).length>32768)throw Error('Declaration too large');
+  const x=JSON.parse(text);
+  if(x?.schema!=='cgx.capacity-declaration/1'||!declaredKinds.includes(x.kind))throw Error('Unsupported declaration');
+  return F.encode(draft(x.kind,'declared-interface',x.inputs??[],x.outputs??[],x.functions??[]));
+ }
+ function verify(body){
+  const p=F.decode(body);
+  if(p?.schema!==tag||F.encode(draft(p.kind,p.profile,p.interface?.inputs,p.interface?.outputs,p.interface?.functions))!==body)throw Error('Noncanonical capacity proposal');
+  return p;
+ }
+ function batch(bodies){
+  if(!Array.isArray(bodies)||bodies.length>256)throw Error('Batch bounds');
+  return F.encode({schema:'cgx.capacity-batch/1',proposals:[...new Set(bodies)].sort().map(verify),review:'required',autoApply:false});
+ }
+ function verifyBatch(body){
+  const d=F.decode(body);
+  if(d?.schema!=='cgx.capacity-batch/1'||!Array.isArray(d.proposals)||d.proposals.length>256||batch(d.proposals.map(F.encode))!==body)throw Error('Noncanonical review batch');
+  return d;
+ }
+ return Object.freeze({fromHint,fromDeclaration,verify,batch,verifyBatch});
+}
+
+const $=id=>document.getElementById(id), intake=makeCapacityIntake(FiveTritObject);
+const records=new Set();let generation=0;
+function paint(message){
+ $('status').textContent=message;
+ $('preview').textContent=JSON.stringify([...records].map(intake.verify),null,2);
+ $('export').disabled=!records.size;
+}
+async function accept(files){
+ const epoch=++generation;let rejected=0,duplicates=0;
+ if(files.length>64){paint('Choose at most 64 files per drop.');return;}
+ for(const file of files){
+  if(epoch!==generation)return;
+  try{
+   const declare=file.name.toLowerCase().endsWith('.capability.json');
+   if(declare&&file.size>32768)throw Error('Declaration too large');
+   const candidate=declare?intake.fromDeclaration(await file.text()):intake.fromHint(file.name);
+   if(epoch!==generation)return;
+   if(records.has(candidate)){duplicates++;continue;}
+   if(records.size>=256)throw Error('Batch full');
+   records.add(candidate);
+  }catch{rejected++;}
+ }
+ paint(records.size+' unique proposals, '+duplicates+' duplicates and '+rejected+' held. No source content exported.');
+}
+$('files').addEventListener('change',e=>accept(e.target.files));
+$('drop').addEventListener('dragover',e=>e.preventDefault());
+$('drop').addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer)return accept(e.dataTransfer.files);});
+$('clear').addEventListener('click',()=>{generation++;records.clear();paint('No proposals.');});
+$('export').addEventListener('click',()=>{
+ if(!records.size)return;const batch=intake.batch([...records]);
+ const u=URL.createObjectURL(new Blob([batch],{type:'text/plain'}));
+ const a=document.createElement('a');a.href=u;a.download='capacity-review.ft5';a.click();setTimeout(()=>URL.revokeObjectURL(u),1200);
+});
+</script></html>

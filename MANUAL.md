@@ -14,6 +14,10 @@ This guide is for people and AI agents using the runnable capability library. St
 
 Get the [repository](https://github.com/NCNBOUWER/CGX.AI) using **Code → Download ZIP** or clone it with a SHA-256-capable Git client. For the command-line examples, open a terminal in the extracted repository and use Node.js 24 or later. There is no package install. Use new output filenames: the tools do not overwrite their output files.
 
+## Capacity proposals
+
+Use [maintainer intake](maintainer-intake.html) to drop local resources and export reusable Five-Trit interface proposals without uploading or retaining source content. [Guide](GATEWAY.md).
+
 ## Frontier · Drop or list a resource
 
 Open the [Frontier front door](front-door.html) to package a local file or record an unresolved locator. See [the intake guide](FRONTIER.md) for the difference between a screen preview, a durable local candidate and a system mint.

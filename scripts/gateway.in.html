@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CGX.AI · Capability Gateway</title>
+<style>:root{color-scheme:dark;background:#102028;color:#e9f6f1;font:16px/1.45 system-ui}main{max-width:64rem;padding:1.2rem;margin:auto}header,section,article{padding:1rem;border:1px solid #455f61;border-radius:.75rem;background:#192f35}header,section{margin-bottom:.85rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.75rem}a{color:#abecda}input{font:inherit;padding:.5rem;border:1px solid #859c9c;background:#203d45;color:inherit;border-radius:.4rem}h1{font-size:2.5rem;margin:.1rem 0}li{margin:.35rem}small{color:#c4dacf}</style>
+<main><header><p>Römer Industries · CGX.AI</p><h1>Capability gateway</h1><p>Search the shared capability library, then choose the right way to use it.</p></header>
+<section><h2>Search the library</h2><label>Capability, stage, or ID <input id="query" type="search"></label><p id="count" role="status"></p><ul id="results"></ul><p><a href="index.html">Open the full browser reference</a></p></section>
+<div class="grid">
+<article><h2>Use on your system</h2><p>Browse the library or run the reference tools on an existing computer.</p><a href="https://github.com/NCNBOUWER/CGX.AI">Browse the source repo</a></article>
+<article><h2>Download GUIOS</h2><p>Graphical interface package.</p><small>Pending a verified public release.</small></article>
+<article><h2>Download Black Hole</h2><p>Companion object and intake entry.</p><small>Pending a verified public release.</small></article>
+<article><h2>Download CGX</h2><p>Standalone CGX package.</p><small>Pending a verified public release.</small></article>
+</div></main>
+<script id="atlas" type="application/octet-stream">__ATLAS__</script>
+<script>
+__CODEC__
+const $=id=>document.getElementById(id);
+const rows=FiveTritObject.decode($('atlas').textContent).families.flatMap(f=>f.capacities);
+function render(){
+ const q=$('query').value.trim().toLowerCase();
+ const hits=rows.filter(x=>[x.name,x.stage,x.id].some(y=>y.toLowerCase().includes(q)));
+ $('results').replaceChildren();$('count').textContent=hits.length+' matching capabilities';
+ for(const x of hits.slice(0,24)){const li=document.createElement('li');li.textContent=x.stage+' · '+x.name+' · '+x.status;$('results').append(li);}
+}
+$('query').addEventListener('input',render);render();
+</script></html>
