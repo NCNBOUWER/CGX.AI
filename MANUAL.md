@@ -44,6 +44,10 @@ node cgx.mjs decode-json object.ft5 projection.json
 
 The browser shell's **Open an FT5 file** also displays supported typed objects as readable JSON. Compare decoded values, not text layout. If you need exact JSON bytes, including whitespace or numeric spelling, use the Binary Door instead.
 
+## Unified baseline lookup
+
+Use [the baseline guide](BASELINE.md) to search all structural, capability, template, unit, profile and tool keys in one place. Export Five-Trit locally and open it in the public gateway without executing entries.
+
 ## S4–S7 · Resolve and inspect
 
 ```sh
