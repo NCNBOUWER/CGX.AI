@@ -58,6 +58,10 @@ node raphael.mjs read local-review.db DIGEST
 
 Replace `DIGEST` with the value printed by `store`. The example resolves two levels of synthetic geometry and returns about 2.006% reflectance. The database stores the Five-Trit receipt. Reading it again verifies both its hash and local computational replay. This is not a native run, signed receipt, or distributed admission.
 
+## Compose a blank structure
+
+Use [structural templates](TEMPLATES.md) to model a file type, semantic facet, tool, workflow or nested composite without importing source content.
+
 ## For AI and tool builders
 
 1. Pin a repository revision and run `node --test test/*.test.mjs`.
