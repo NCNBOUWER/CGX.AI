@@ -2,7 +2,7 @@
 
 A runnable library of CGX capabilities, converters, skills, facets, methods, and workflows. The separate CGX repository is maintained manually and is outside this project.
 
-**Start:** [User guide](MANUAL.md) · [Structural templates](TEMPLATES.md) · [Capacity atlas](CAPACITIES.md) · [Component hydration](HYDRATION.md) · [S0–S15 through H4](FULL-SERIES.md) · [S0–S3 walkthrough](STRUCTURE.md) · [Capability browser](index.html) · [Five-Trit atlas](atlas.ft5) · [Training vectors](training.ft5) · [Run the toolkit](TOOLKIT.md)
+**Start:** [Frontier drag-and-drop](front-door.html) · [Intake guide](FRONTIER.md) · [User guide](MANUAL.md) · [Structural templates](TEMPLATES.md) · [Capacity atlas](CAPACITIES.md) · [Component hydration](HYDRATION.md) · [S0–S15 through H4](FULL-SERIES.md) · [S0–S3 walkthrough](STRUCTURE.md) · [Capability browser](index.html) · [Five-Trit atlas](atlas.ft5) · [Training vectors](training.ft5) · [Run the toolkit](TOOLKIT.md)
 
 ## S0 — Foundations
 

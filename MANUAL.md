@@ -14,6 +14,10 @@ This guide is for people and AI agents using the runnable capability library. St
 
 Get the [repository](https://github.com/NCNBOUWER/CGX.AI) using **Code → Download ZIP** or clone it with a SHA-256-capable Git client. For the command-line examples, open a terminal in the extracted repository and use Node.js 24 or later. There is no package install. Use new output filenames: the tools do not overwrite their output files.
 
+## Frontier · Drop or list a resource
+
+Open the [Frontier front door](front-door.html) to package a local file or record an unresolved locator. See [the intake guide](FRONTIER.md) for the difference between a screen preview, a durable local candidate and a system mint.
+
 ## S1–S3 · Convert without losing the original
 
 **A number:** `node cgx.mjs convert binary five-trit 10001` returns `00122`. These are representations of the same unsigned value, 17. Input padding is not preserved, except that Five-Trit output has a fixed five-digit width.

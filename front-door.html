@@ -1,0 +1,190 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CGX.AI · Frontier</title>
+<style>:root{color-scheme:dark;font:16px system-ui;background:#112027;color:#eaf6ef}main{max-width:54rem;margin:auto;padding:1.2rem}section{padding:1rem;border:1px solid #52706e;border-radius:.8rem;margin:1rem 0;background:#192c32}#drop{border-style:dashed}button,input,textarea{font:inherit;color:inherit;background:#213a40;padding:.4rem;margin:.2rem 0;border:1px solid #72908d;border-radius:.35rem}textarea{width:100%;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#a5e3ce}</style>
+<main><a href="index.html">Capability library</a><h1>Frontier intake</h1><p>Make a local CGX review candidate. No network fetch, LOAD write, or mint.</p>
+<section id="drop"><h2>Drop a source</h2><p>Drop one file or text reference. Files up to 2 MB are enclosed as exact bytes. A listed reference stays unresolved.</p><label>Choose a source file <input id="file" type="file"></label></section>
+<section><h2>List a source without fetching it</h2><label for="locator">URL, catalogue ID, or other reference</label><textarea id="locator" rows="3" maxlength="4096" spellcheck="false" autocomplete="off"></textarea><button id="list" type="button">Create reference candidate</button></section>
+<section><h2>Review or reopen</h2><label>Reopen a candidate <input id="reopen" type="file" accept=".cgx"></label><p id="message" role="status">No object opened.</p><pre id="record"></pre><button id="save" type="button" disabled>Download candidate (.cgx)</button> <button id="restore" type="button" disabled>Restore source bytes</button></section>
+<p>A screen preview is transient. A downloaded candidate is a portable local object. Acceptance by a system registry is separate and is not available here.</p>
+</main><script>
+const FiveTritObject=(()=>{
+ const WIDTH=5,RADIX=243,MAX_WORDS=524288,MAX_DEPTH=48,MAX_COLLECTION=131072;
+ const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+ const tag=Object.freeze({nil:0,no:1,yes:2,integer:3,number:4,text:5,list:6,record:7});
+ function encode(value){
+  const out=[];
+  const emit=n=>{if(!Number.isInteger(n)||n<0||n>=RADIX||out.length>=MAX_WORDS)throw Error('FT5 word bounds');out.push(n.toString(3).padStart(WIDTH,'0'));};
+  function length(n){if(!Number.isInteger(n)||n<0||n>MAX_COLLECTION)throw Error('FT5 length bounds');emit(Math.floor(n/(RADIX*RADIX)));emit(Math.floor(n/RADIX)%RADIX);emit(n%RADIX);}
+  function text(s){const bytes=enc.encode(s);if(dec.decode(bytes)!==s)throw Error('FT5 invalid Unicode');length(bytes.length);for(const b of bytes){emit(Math.floor(b/RADIX));emit(b%RADIX)}}
+  function one(v,depth){
+   if(depth>MAX_DEPTH)throw Error('FT5 depth bounds');
+   if(v===null){emit(tag.nil);return}
+   if(v===false||v===true){emit(v?tag.yes:tag.no);return}
+   if(typeof v==='number'){
+    if(!Number.isFinite(v)||Object.is(v,-0)||(Number.isInteger(v)&&!Number.isSafeInteger(v)))throw Error('FT5 unsupported number');
+    emit(Number.isInteger(v)?tag.integer:tag.number);text(String(v));return;
+   }
+   if(typeof v==='string'){emit(tag.text);text(v);return;}
+   if(Array.isArray(v)){emit(tag.list);length(v.length);for(const x of v)one(x,depth+1);return;}
+   if(typeof v==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(v))){
+     const keys=Object.keys(v).sort();emit(tag.record);length(keys.length);
+     for(const k of keys){text(k);one(v[k],depth+1)}return;
+   }
+   throw Error('FT5 unsupported value');
+  }
+  emit(1);one(value,0);return out.join('');
+ }
+ function decode(stream){
+  if(typeof stream!=='string'||stream.length%WIDTH!==0||stream.length>WIDTH*MAX_WORDS||!/^[012]+$/.test(stream))throw Error('FT5 invalid stream');
+  let at=0;
+  const read=()=>{if(at+WIDTH>stream.length)throw Error('FT5 truncated word');const n=Number.parseInt(stream.slice(at,at+=WIDTH),3);return n;};
+  function length(){const n=read()*RADIX*RADIX+read()*RADIX+read();if(n>MAX_COLLECTION)throw Error('FT5 length bounds');return n;}
+  function text(){const n=length();if(n*WIDTH*2>stream.length-at)throw Error('FT5 truncated text');const bytes=new Uint8Array(n);for(let i=0;i<n;i++){const b=read()*RADIX+read();if(b>255)throw Error('FT5 invalid byte');bytes[i]=b;}return dec.decode(bytes)}
+  function one(depth){
+   if(depth>MAX_DEPTH)throw Error('FT5 depth bounds');
+   const t=read();
+   if(t===tag.nil)return null;if(t===tag.no)return false;if(t===tag.yes)return true;
+   if(t===tag.integer||t===tag.number){
+    const s=text(),n=Number(s);
+    if(!Number.isFinite(n)||String(n)!==s||Object.is(n,-0)||(t===tag.integer?!Number.isSafeInteger(n):Number.isInteger(n)))throw Error('FT5 noncanonical number');
+    return n;
+   }
+   if(t===tag.text)return text();
+   if(t===tag.list){const n=length(),r=[];for(let i=0;i<n;i++)r.push(one(depth+1));return r;}
+   if(t===tag.record){
+     const n=length(),r=Object.create(null);let previous=null;
+     for(let i=0;i<n;i++){const k=text();if(previous!==null&&k<=previous)throw Error('FT5 duplicate or unordered key');r[k]=one(depth+1);previous=k}
+     return r;
+   }
+   throw Error('FT5 unknown tag');
+  }
+  if(read()!==1)throw Error('FT5 unknown schema version');
+  const v=one(0);if(at!==stream.length)throw Error('FT5 trailing words');return v;
+ }
+ return Object.freeze({schema:'cgx.ft5.object/1',encode,decode});
+})();
+
+
+
+function makeFrontier(FT,digest){
+ const utf8=new TextEncoder(),read=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+ const magic=utf8.encode('CGXDOOR1'),kind='application/vnd.cgx.frontier-candidate';
+ const maxBody=2097152,maxSource=2000000,maxManifest=65536;
+ const schema='cgx.frontier.candidate/1';
+ const keys=(o,list)=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===list.length&&list.every(k=>Object.hasOwn(o,k));
+ const cat=(...parts)=>{const b=new Uint8Array(parts.reduce((n,x)=>n+x.length,0));let j=0;for(const p of parts){b.set(p,j);j+=p.length;}return b;};
+ const hex=x=>Array.from(x,n=>n.toString(16).padStart(2,'0')).join('');
+ const sha=async x=>hex(await digest(x));
+ const equal=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+ const count=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
+ const bytes=(x,max)=>x instanceof Uint8Array&&count(x.length,max);
+ function boundedText(s,n,blank=false){
+  if(typeof s!=='string'||(!blank&&!s.trim())||/[\u0000-\u001f\u007f]/.test(s))throw Error('Invalid or empty text');
+  const b=utf8.encode(s);if(b.length>n||read.decode(b)!==s)throw Error('Text bounds or invalid encoding');return s;
+ }
+ function normalizedSource(s){
+  if(!s||typeof s!=='object')throw Error('Missing source');
+  if(s.mode==='file'&&keys(s,['mode','label','mediaType','size','sha256'])){
+   if(!count(s.size,maxSource)||!(/^[a-f0-9]{64}$/).test(s.sha256))throw Error('Bad file metadata');
+   return {mode:'file',label:boundedText(s.label,512),mediaType:boundedText(s.mediaType,256),size:s.size,sha256:s.sha256};
+  }
+  if(s.mode==='reference'&&keys(s,['mode','locator','locatorKind'])){
+   const locator=boundedText(s.locator,4096);
+   let locatorKind='opaque';
+   if(/^https?:\/\//i.test(locator)){
+    const url=new URL(locator);
+    if(url.username||url.password)throw Error('Embedded URL credentials are not allowed');
+    locatorKind='web-reference';
+   }
+   if(locatorKind!==s.locatorKind)throw Error('Locator kind mismatch');
+   return {mode:'reference',locator,locatorKind};
+  }
+  throw Error('Invalid source schema');
+ }
+ async function record(source){
+  const s=normalizedSource(source);
+  const key=s.mode==='file'?s.sha256:await sha(utf8.encode(s.locator));
+  // Type-specific IDs keep a locator hash from becoming a file identity.
+  return {schema,id:'cgx:frontier:'+s.mode+':'+key,source:s,state:s.mode==='file'?'local-review':'unresolved',
+   authority:'none',nativeMint:false,loadWrite:false};
+ }
+ const head=utf8.encode(JSON.stringify({media_type:kind,exec:false}));
+ async function box(manifest,source){
+  const b=utf8.encode(FT.encode(manifest));
+  if(b.length>maxManifest||b.length+4+source.length>maxBody)throw Error('Candidate bounds');
+  const len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,b.length);
+  const payload=cat(len,b,source),p=new Uint8Array(16);
+  p.set(magic);const v=new DataView(p.buffer);v.setUint32(8,head.length);v.setUint32(12,payload.length);
+  const rest=cat(head,payload);
+  return cat(p,await digest(cat(p,rest)),rest);
+ }
+ async function file(raw,label,mediaType='application/octet-stream'){
+  if(!bytes(raw,maxSource))throw Error('File exceeds the local review limit');
+  const source=Uint8Array.from(raw);
+  return box(await record({mode:'file',label,mediaType:mediaType||'application/octet-stream',size:source.length,sha256:await sha(source)}),source);
+ }
+ async function reference(locator){
+  boundedText(locator,4096);
+  return box(await record({mode:'reference',locator,locatorKind:/^https?:\/\//i.test(locator)?'web-reference':'opaque'}),new Uint8Array());
+ }
+ async function inspect(input){
+  if(!bytes(input,48+4096+maxBody)||input.length<52||!equal(input.subarray(0,8),magic))throw Error('Invalid candidate');
+  const wire=Uint8Array.from(input),p=new DataView(wire.buffer),h=p.getUint32(8),n=p.getUint32(12);
+  if(h!==head.length||n>maxBody||n<4||48+h+n!==wire.length||!equal(wire.subarray(48,48+h),head))throw Error('Candidate envelope mismatch');
+  if(!equal(await digest(cat(wire.subarray(0,16),wire.subarray(48))),wire.subarray(16,48)))throw Error('Candidate digest mismatch');
+  const m=p.getUint32(48+h);
+  if(m<5||m>maxManifest||m+4>n)throw Error('Manifest bounds');
+  const source=wire.subarray(52+h+m),body=read.decode(wire.subarray(52+h,52+h+m));
+  const embedded=FT.decode(body);
+  const expected=await record(embedded.source);
+  if(FT.encode(expected)!==body)throw Error('Manifest is not the derived review record');
+  if(expected.source.mode==='file'&&(expected.source.size!==source.length||expected.source.sha256!==await sha(source)))throw Error('Source bytes do not match manifest');
+  if(expected.source.mode==='reference'&&source.length!==0)throw Error('Reference cannot contain provisioned bytes');
+  return {manifest:expected,bytes:source,wireSHA256:await sha(wire)};
+ }
+ return Object.freeze({file,reference,inspect,maxSource});
+}
+
+const $=id=>document.getElementById(id);
+const api=makeFrontier(FiveTritObject,async data=>new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',data)));
+let active=null, serial=0;
+function message(s){$('message').textContent=s}
+function clear(){active=null;$('record').textContent='';$('save').disabled=true;$('restore').disabled=true}
+async function render(work){
+ const token=++serial;
+ clear();message('Reading locally…');
+ try{
+  if(!globalThis.crypto?.subtle)throw Error('Open in a browser context with local Web Crypto');
+  const wire=await work(), result=await api.inspect(wire);
+  if(token!==serial)return;
+  active={wire,result};message(result.manifest.state==='unresolved'?'Reference held in Frontier; not fetched.':'Local candidate verified; not minted.');
+  $('record').textContent=JSON.stringify(result.manifest,null,2);
+  $('save').disabled=false;$('restore').disabled=result.manifest.source.mode!=='file';
+ }catch(e){if(token===serial)message(e.message);}
+}
+function fromFile(file){return render(async()=>{if(file.size>api.maxSource)throw Error('File exceeds the local review limit');return api.file(new Uint8Array(await file.arrayBuffer()),file.name,file.type);});}
+function reference(value){return render(()=>api.reference(value));}
+function oneFile(files){
+ if(files.length>1){++serial;clear();message('Choose one file at a time.');}
+ else if(files.length===1)return fromFile(files[0]);
+}
+$('file').addEventListener('change',e=>oneFile(e.target.files));
+$('list').addEventListener('click',()=>reference($('locator').value));
+$('reopen').addEventListener('change',e=>{
+ const f=e.target.files[0];if(f)render(async()=>{if(f.size>2101296)throw Error('Candidate too large');return new Uint8Array(await f.arrayBuffer());});
+});
+$('drop').addEventListener('dragover',e=>e.preventDefault());
+$('drop').addEventListener('drop',e=>{
+ e.preventDefault();const dt=e.dataTransfer;if(!dt)return;
+ if(dt.files.length)return oneFile(dt.files);
+ const loc=dt.getData('text/uri-list').split(/\r?\n/).find(s=>s&&!s.startsWith('#'))||dt.getData('text/plain');
+ if(loc)return reference(loc);
+});
+function download(data,name){
+ const u=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));
+ const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);
+}
+$('save').addEventListener('click',()=>{if(active)download(active.wire,'Frontier-review.cgx')});
+$('restore').addEventListener('click',()=>{
+ if(active?.result.manifest.source.mode==='file')download(active.result.bytes,'restored-'+active.result.manifest.source.label.replace(/[^a-z0-9._-]/gi,'_'));
+});
+</script></html>

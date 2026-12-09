@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CGX.AI · Frontier</title>
+<style>:root{color-scheme:dark;font:16px system-ui;background:#112027;color:#eaf6ef}main{max-width:54rem;margin:auto;padding:1.2rem}section{padding:1rem;border:1px solid #52706e;border-radius:.8rem;margin:1rem 0;background:#192c32}#drop{border-style:dashed}button,input,textarea{font:inherit;color:inherit;background:#213a40;padding:.4rem;margin:.2rem 0;border:1px solid #72908d;border-radius:.35rem}textarea{width:100%;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#a5e3ce}</style>
+<main><a href="index.html">Capability library</a><h1>Frontier intake</h1><p>Make a local CGX review candidate. No network fetch, LOAD write, or mint.</p>
+<section id="drop"><h2>Drop a source</h2><p>Drop one file or text reference. Files up to 2 MB are enclosed as exact bytes. A listed reference stays unresolved.</p><label>Choose a source file <input id="file" type="file"></label></section>
+<section><h2>List a source without fetching it</h2><label for="locator">URL, catalogue ID, or other reference</label><textarea id="locator" rows="3" maxlength="4096" spellcheck="false" autocomplete="off"></textarea><button id="list" type="button">Create reference candidate</button></section>
+<section><h2>Review or reopen</h2><label>Reopen a candidate <input id="reopen" type="file" accept=".cgx"></label><p id="message" role="status">No object opened.</p><pre id="record"></pre><button id="save" type="button" disabled>Download candidate (.cgx)</button> <button id="restore" type="button" disabled>Restore source bytes</button></section>
+<p>A screen preview is transient. A downloaded candidate is a portable local object. Acceptance by a system registry is separate and is not available here.</p>
+</main><script>
+__FRONTIER_MODULE__
+const $=id=>document.getElementById(id);
+const api=makeFrontier(FiveTritObject,async data=>new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',data)));
+let active=null, serial=0;
+function message(s){$('message').textContent=s}
+function clear(){active=null;$('record').textContent='';$('save').disabled=true;$('restore').disabled=true}
+async function render(work){
+ const token=++serial;
+ clear();message('Reading locally…');
+ try{
+  if(!globalThis.crypto?.subtle)throw Error('Open in a browser context with local Web Crypto');
+  const wire=await work(), result=await api.inspect(wire);
+  if(token!==serial)return;
+  active={wire,result};message(result.manifest.state==='unresolved'?'Reference held in Frontier; not fetched.':'Local candidate verified; not minted.');
+  $('record').textContent=JSON.stringify(result.manifest,null,2);
+  $('save').disabled=false;$('restore').disabled=result.manifest.source.mode!=='file';
+ }catch(e){if(token===serial)message(e.message);}
+}
+function fromFile(file){return render(async()=>{if(file.size>api.maxSource)throw Error('File exceeds the local review limit');return api.file(new Uint8Array(await file.arrayBuffer()),file.name,file.type);});}
+function reference(value){return render(()=>api.reference(value));}
+function oneFile(files){
+ if(files.length>1){++serial;clear();message('Choose one file at a time.');}
+ else if(files.length===1)return fromFile(files[0]);
+}
+$('file').addEventListener('change',e=>oneFile(e.target.files));
+$('list').addEventListener('click',()=>reference($('locator').value));
+$('reopen').addEventListener('change',e=>{
+ const f=e.target.files[0];if(f)render(async()=>{if(f.size>2101296)throw Error('Candidate too large');return new Uint8Array(await f.arrayBuffer());});
+});
+$('drop').addEventListener('dragover',e=>e.preventDefault());
+$('drop').addEventListener('drop',e=>{
+ e.preventDefault();const dt=e.dataTransfer;if(!dt)return;
+ if(dt.files.length)return oneFile(dt.files);
+ const loc=dt.getData('text/uri-list').split(/\r?\n/).find(s=>s&&!s.startsWith('#'))||dt.getData('text/plain');
+ if(loc)return reference(loc);
+});
+function download(data,name){
+ const u=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));
+ const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);
+}
+$('save').addEventListener('click',()=>{if(active)download(active.wire,'Frontier-review.cgx')});
+$('restore').addEventListener('click',()=>{
+ if(active?.result.manifest.source.mode==='file')download(active.result.bytes,'restored-'+active.result.manifest.source.label.replace(/[^a-z0-9._-]/gi,'_'));
+});
+</script></html>
